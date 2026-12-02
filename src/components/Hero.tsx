@@ -65,25 +65,26 @@ export const Hero: React.FC<HeroProps> = ({
           <div className="orchard-profile-card">
             <div className="orchard-profile-header">
               <div className="orchard-profile-title">
-                <span>🌳</span>
-                <b>{t('crop_profile_badge', 'Orchard Crop Profile')}</b>
+                <span className="orchard-profile-badge">
+                  {t('crop_profile_badge', '🌳 Orchard Crop Profile')}
+                </span>
               </div>
-              <span className="profile-active-badge">
+              <span className="orchard-active-summary">
                 {variety} · {rootType.split(' ')[0]}
               </span>
             </div>
 
             {/* Variety Selector */}
             <div style={{ marginTop: '10px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 750, color: 'var(--muted)', marginBottom: '5px' }}>
-                {t('variety_label', 'Apple Variety')}:
+              <div className="profile-label-row">
+                <label>{t('variety_label', 'Apple Variety')}</label>
               </div>
-              <div className="orchard-btn-group">
+              <div className="profile-pills-wrap">
                 {VARIETIES.map((v) => (
                   <button
                     key={v.id}
                     type="button"
-                    className={`orchard-btn ${variety === v.id ? 'active' : ''}`}
+                    className={`variety-btn ${variety === v.id ? 'active' : ''}`}
                     onClick={() => setVariety(v.id)}
                   >
                     {v.label}
@@ -93,16 +94,16 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Rootstock Selector */}
-            <div style={{ marginTop: '10px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 750, color: 'var(--muted)', marginBottom: '5px' }}>
-                {t('root_label', 'Rootstock / Root Type')}:
+            <div style={{ marginTop: '14px' }}>
+              <div className="profile-label-row">
+                <label>{t('root_label', 'Rootstock / Root Type')}</label>
               </div>
-              <div className="orchard-btn-group">
+              <div className="profile-pills-wrap">
                 {ROOT_TYPES.map((r) => (
                   <button
                     key={r.id}
                     type="button"
-                    className={`orchard-btn ${rootType === r.id ? 'active' : ''}`}
+                    className={`root-btn ${rootType === r.id ? 'active' : ''}`}
                     onClick={() => setRootType(r.id)}
                   >
                     {r.label}
@@ -112,16 +113,16 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Growth Stage Selector */}
-            <div style={{ marginTop: '10px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 750, color: 'var(--muted)', marginBottom: '5px' }}>
-                {t('stage_label', 'Current Growth Stage')}:
+            <div style={{ marginTop: '14px' }}>
+              <div className="profile-label-row">
+                <label>{t('stage_label', 'Current Growth Stage')}</label>
               </div>
-              <div className="orchard-btn-group">
+              <div className="stage-select-wrap">
                 {STAGES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
-                    className={`orchard-btn ${growthStage === s.id ? 'active' : ''}`}
+                    className={`stage-btn ${growthStage === s.id ? 'active' : ''}`}
                     onClick={() => setGrowthStage(s.id)}
                   >
                     {s.label}
@@ -131,8 +132,8 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Rain Warning Toggle */}
-            <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
+            <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px dashed var(--line)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', color: 'var(--deep)' }}>
                 <input
                   type="checkbox"
                   checked={rainWarning}
@@ -144,27 +145,21 @@ export const Hero: React.FC<HeroProps> = ({
           </div>
         </div>
 
-        {/* Right side AI Trust badges */}
+        {/* Right side AI Trust cards */}
         <div className="hero-aside">
           <div className="hero-stat-card">
-            <div className="hero-stat-badge">98.6% Accuracy</div>
-            <h4 style={{ margin: '6px 0 2px', fontSize: '15px', color: 'var(--deep)' }}>
-              Tri-Model Deep Neural Ensemble
-            </h4>
-            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)' }}>
+            <span className="hero-stat-badge">🎯 98.6% Accuracy</span>
+            <h4>Tri-Model Deep Neural Ensemble</h4>
+            <p>
               VGG-19 + VGG-16 + ResNet-50 soft-voting with Botanical PlantVillage & Kashmir indigenous orchard datasets.
             </p>
           </div>
 
-          <div className="hero-stat-card" style={{ marginTop: '12px' }}>
-            <div className="hero-stat-badge" style={{ background: '#eff6ff', color: '#1e40af', borderColor: '#bfdbfe' }}>
-              Kashmir Orchard Advisory
-            </div>
-            <h4 style={{ margin: '6px 0 2px', fontSize: '15px', color: 'var(--deep)' }}>
-              Integrated Pest Management 2024–2026
-            </h4>
-            <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)' }}>
-              Chemical dosages calibrated per 100L, 1000L tank and 16L knapsack sprayer.
+          <div className="hero-stat-card">
+            <span className="hero-stat-badge advisory">🌿 Kashmir Orchard Advisory</span>
+            <h4>Integrated Pest Management 2024–2026</h4>
+            <p>
+              Chemical dosages calibrated per 100L, 1,000L tank and 16L knapsack sprayer.
             </p>
           </div>
         </div>

@@ -164,12 +164,12 @@ export const WeatherForecast: React.FC = () => {
 
   const getStatusBadge = (status: string) => {
     if (status === 'optimal') {
-      return <span className="spray-status-badge optimal">🟢 Optimal Window</span>;
+      return <span className="status-pill optimal">🟢 Optimal</span>;
     }
     if (status === 'marginal') {
-      return <span className="spray-status-badge marginal">🟡 Marginal Caution</span>;
+      return <span className="status-pill marginal">🟡 Marginal</span>;
     }
-    return <span className="spray-status-badge no-spray">🔴 DO NOT SPRAY</span>;
+    return <span className="status-pill no_spray">🔴 No Spray</span>;
   };
 
   return (
@@ -269,29 +269,39 @@ export const WeatherForecast: React.FC = () => {
               {days.map((d, idx) => (
                 <div
                   key={idx}
-                  className={`forecast-day-card ${d.status}`}
+                  className={`day-card status-${d.status}`}
                   onClick={() => setSelectedDay(d)}
-                  style={{ cursor: 'pointer' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <b style={{ fontSize: '14px', color: 'var(--deep)' }}>{d.date}</b>
-                    {getStatusBadge(d.status)}
+                  <div className="day-header">
+                    <span className="day-title">{d.date}</span>
                   </div>
 
-                  <div style={{ fontSize: '18px', fontWeight: 800, margin: '6px 0', color: 'var(--ink)' }}>
-                    {d.temp_max}°C / <span style={{ fontSize: '13px', color: 'var(--muted)' }}>{d.temp_min}°C</span>
+                  {getStatusBadge(d.status)}
+
+                  <div className="day-weather-visual">
+                    <span className="day-icon">
+                      {d.status === 'optimal' ? '☀️' : d.status === 'marginal' ? '⛅' : '🌧️'}
+                    </span>
+                    <div className="day-temps">
+                      <div className="day-temp-high">{d.temp_max}°C</div>
+                      <div className="day-temp-low">{d.temp_min}°C</div>
+                    </div>
                   </div>
 
-                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '11.5px', color: 'var(--muted)', marginBottom: '10px', fontWeight: 600 }}>
                     {d.condition}
                   </div>
 
-                  <div style={{ display: 'flex', gap: '10px', fontSize: '11px', color: 'var(--ink)', background: 'var(--bg)', padding: '6px 8px', borderRadius: '8px', marginBottom: '8px' }}>
-                    <span>💧 Rain: <b>{d.rain_prob}%</b></span>
-                    <span>💨 Wind: <b>{d.wind_speed} km/h</b></span>
+                  <div className="metric-row">
+                    <span>💧 Rain</span>
+                    <span className="metric-val">{d.rain_prob}%</span>
+                  </div>
+                  <div className="metric-row">
+                    <span>💨 Wind</span>
+                    <span className="metric-val">{d.wind_speed} km/h</span>
                   </div>
 
-                  <div style={{ fontSize: '11px', color: '#047857', fontWeight: 700, marginBottom: '6px' }}>
+                  <div style={{ fontSize: '11px', color: '#047857', fontWeight: 700, marginTop: '8px', marginBottom: '4px' }}>
                     ⏰ {d.best_hours}
                   </div>
 

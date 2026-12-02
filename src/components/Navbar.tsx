@@ -4,11 +4,10 @@ import { useCart } from '../context/CartContext';
 import { AppLanguage } from '../types';
 
 interface NavbarProps {
-  onOpenAdmin: () => void;
   onOpenCart: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmin, onOpenCart }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenCart }) => {
   const { language, setLanguage, t } = useLanguage();
   const { totalCount } = useCart();
 
@@ -17,19 +16,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmin, onOpenCart }) => {
       <div className="shell nav">
         <div className="brand">
           <span className="brand-mark">🍏</span>
-          <span>{t('brand_title', 'AppleCare Kashmir')}</span>
+          <span>{t('brand_title', 'Apple Care Kashmir')}</span>
         </div>
 
         <div className="nav-badges">
-          <button
-            type="button"
-            className="topbar-admin-pill"
-            onClick={onOpenAdmin}
-            title="Admin Login / Portal"
-          >
-            🔐 <span>Admin</span>
-          </button>
-
           {totalCount > 0 && (
             <button
               type="button"

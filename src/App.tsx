@@ -39,10 +39,7 @@ export const App: React.FC = () => {
   return (
     <div className="applecare-app">
       {/* Top Navigation */}
-      <Navbar
-        onOpenAdmin={() => setIsAdminOpen(true)}
-        onOpenCart={() => setIsCartOpen(true)}
-      />
+      <Navbar onOpenCart={() => setIsCartOpen(true)} />
 
       {/* Hero Section & Orchard Profile */}
       <Hero
@@ -102,7 +99,6 @@ export const App: React.FC = () => {
         onOpenTankCalc={() => setIsTankCalcOpen(true)}
         onOpenDealers={() => setIsDealersOpen(true)}
         onOpenExperts={() => setIsExpertsOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       {/* Modals & Dialogs */}

@@ -7,7 +7,6 @@ interface BottomDockProps {
   onOpenTankCalc: () => void;
   onOpenDealers: () => void;
   onOpenExperts: () => void;
-  onOpenAdmin: () => void;
 }
 
 export const BottomDock: React.FC<BottomDockProps> = ({
@@ -15,7 +14,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   onOpenTankCalc,
   onOpenDealers,
   onOpenExperts,
-  onOpenAdmin,
 }) => {
   const { t } = useLanguage();
   const { totalCount } = useCart();
@@ -63,7 +61,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           onClick={() => scrollTo('hdStoreSection')}
           title="Hi-Density Store"
         >
-          🍎 {t('nav_store', 'Hi-Density Store')}
+          {t('nav_store', '🍎 Hi-Density Store')}
           {totalCount > 0 && <span className="nav-cart-badge">{totalCount}</span>}
         </button>
 
@@ -92,15 +90,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           title="Talk to Expert"
         >
           {t('nav_expert', '📞 Talk to Expert')}
-        </button>
-
-        <button
-          type="button"
-          className="dock-link dock-admin-btn"
-          onClick={onOpenAdmin}
-          title="Admin Portal"
-        >
-          {t('nav_admin', '🔐 Admin Portal')}
         </button>
       </div>
     </nav>

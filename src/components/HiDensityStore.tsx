@@ -220,12 +220,12 @@ export const HiDensityStore: React.FC<HiDensityStoreProps> = ({
             </button>
             <button
               type="button"
-              className="btn ghost"
+              className="btn secondary"
               onClick={onOpenAdmin}
-              style={{ padding: '9px 12px', fontSize: '12px' }}
-              title="Admin Portal"
+              style={{ padding: '9px 14px', fontSize: '12.5px', fontWeight: 750 }}
+              title="Store Admin Login"
             >
-              🔐 Admin
+              🔐 Admin Login
             </button>
           </div>
         </div>
