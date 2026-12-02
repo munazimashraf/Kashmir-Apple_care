@@ -428,6 +428,12 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               </div>
             </div>
 
+            {stats.persistent_db === false && (
+              <div style={{ marginBottom: '16px', padding: '12px 14px', borderRadius: '10px', fontSize: '12.5px', background: '#fffbeb', color: '#92400e', border: '1px solid #fde68a', lineHeight: '1.5' }}>
+                <b>⚠️ Ephemeral Storage Notice:</b> The backend is currently running on local SQLite inside Render&apos;s temporary container. Whenever Render restarts or redeploys, saved products & orders reset. To save products permanently across deploys, add a free PostgreSQL <code>DATABASE_URL</code> (e.g. from Neon or Supabase) in your Render service Environment Variables.
+              </div>
+            )}
+
             {dashboardError && (
               <div style={{ marginBottom: '16px', padding: '10px 14px', borderRadius: '8px', fontSize: '12.5px', background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca' }}>
                 ⚠️ {dashboardError}
@@ -591,6 +597,67 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
             {/* Manage Products Tab */}
             {activeTab === 'products' && (
               <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <b style={{ fontSize: '14px', color: 'var(--deep)' }}>Store Catalog ({products.length})</b>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    {products.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        style={{ padding: '6px 12px', fontSize: '12px' }}
+                        onClick={() => {
+                          const blob = new Blob([JSON.stringify(products, null, 2)], { type: 'application/json' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `applecare-products-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                      >
+                        ⬇️ Export Backup JSON
+                      </button>
+                    )}
+                    <label className="btn secondary" style={{ padding: '6px 12px', fontSize: '12px', cursor: 'pointer' }}>
+                      ⬆️ Restore Backup JSON
+                      <input
+                        type="file"
+                        accept="application/json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file || !token) return;
+                          try {
+                            const text = await file.text();
+                            const list = JSON.parse(text);
+                            if (!Array.isArray(list)) throw new Error('Invalid backup JSON array.');
+                            for (const item of list) {
+                              await createAdminProduct(token, {
+                                name: item.name,
+                                category: item.category,
+                                size: item.size,
+                                price: Number(item.price),
+                                size_variants: item.size_variants || [{ size: item.size, price: Number(item.price) }],
+                                image_url: item.image_url,
+                                description: item.description || '',
+                                stock_quantity: Number(item.stock_quantity ?? 50),
+                                in_stock: Boolean(item.in_stock ?? true),
+                                badge: item.badge || null,
+                              });
+                            }
+                            await loadDashboardData();
+                            onProductsChanged?.();
+                          } catch (err: any) {
+                            setDashboardError(err?.message || 'Could not restore catalog backup.');
+                          } finally {
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
                 {products.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '32px', background: 'var(--bg)', borderRadius: '12px', border: '1px dashed var(--line)', color: 'var(--muted)', fontSize: '13px' }}>
                     No products in the catalog yet. Switch to "Add New Product" to create your first item.

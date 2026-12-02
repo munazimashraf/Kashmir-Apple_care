@@ -406,6 +406,7 @@ async def admin_stats(
         "total_revenue": total_revenue,
         "total_products": total_prods,
         "in_stock_products": in_stock_prods,
+        "persistent_db": not get_settings().database_url.startswith("sqlite"),
     }
 
 

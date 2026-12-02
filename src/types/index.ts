@@ -180,6 +180,7 @@ export interface AdminStats {
   total_revenue: number;
   total_products: number;
   in_stock_products: number;
+  persistent_db?: boolean;
 }
 
 export interface Dealer {

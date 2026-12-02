@@ -22,9 +22,8 @@ limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logger.info("Starting AppleCare Kashmir API")
-    if get_settings().database_url.startswith("sqlite"):
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
     # Ensure schema additions apply cleanly to existing databases
     try:
         async with engine.begin() as connection:

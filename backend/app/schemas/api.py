@@ -182,4 +182,5 @@ class AdminStatsResponse(BaseModel):
     total_revenue: float
     total_products: int
     in_stock_products: int
+    persistent_db: bool = True
 
