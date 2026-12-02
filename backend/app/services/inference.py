@@ -1,3 +1,4 @@
+import gc
 import json
 import logging
 from pathlib import Path
@@ -25,14 +26,18 @@ class LeafInference:
         self.ensemble_enabled = getattr(settings, "ensemble_enabled", True)
         self.ensemble_dir = Path(getattr(settings, "ensemble_dir", "artifacts/ensemble"))
         self.is_ensemble = False
-        self.models: List[Dict[str, Any]] = []
+        self.model_specs: List[Dict[str, Any]] = []
 
         import onnxruntime as ort
 
-        sess_options = ort.SessionOptions()
-        sess_options.intra_op_num_threads = 4
+        self.ort = ort
+        self.sess_options = ort.SessionOptions()
+        self.sess_options.intra_op_num_threads = 1
+        self.sess_options.inter_op_num_threads = 1
+        self.sess_options.enable_cpu_mem_arena = False
+        self.sess_options.enable_mem_pattern = False
 
-        # 1. Try loading Tri-Model Deep Ensemble (ResNet-50 + VGG-16 + VGG-19)
+        # 1. Discover Tri-Model Deep Ensemble (ResNet-50 + VGG-16 + VGG-19)
         cfg_path = self.ensemble_dir / "ensemble_config.json"
         if not cfg_path.is_file():
             alt_path = Path("backend/models/ensemble_config.json")
@@ -46,24 +51,21 @@ class LeafInference:
                 for m_spec in cfg.get("models", []):
                     m_file = self.ensemble_dir / m_spec["model_file"]
                     if m_file.is_file():
-                        sess = ort.InferenceSession(str(m_file), sess_options, providers=["CPUExecutionProvider"])
-                        inp_name = sess.get_inputs()[0].name
-                        self.models.append({
+                        self.model_specs.append({
                             "name": m_spec["name"],
-                            "session": sess,
-                            "input_name": inp_name,
+                            "file": m_file,
                             "weight": float(m_spec.get("weight", 1.0)),
                         })
-                if len(self.models) >= 2:
+                if len(self.model_specs) >= 2:
                     self.is_ensemble = True
                     LOGGER.info(
-                        "Tri-Model Deep Ensemble loaded successfully with %d backbones: %s",
-                        len(self.models),
-                        [m["name"] for m in self.models],
+                        "Tri-Model Deep Ensemble ready (low-RAM sequential mode) with %d backbones: %s",
+                        len(self.model_specs),
+                        [m["name"] for m in self.model_specs],
                     )
             except Exception as exc:
                 LOGGER.warning("Ensemble initialization failed (%s); falling back to single model.", exc)
-                self.models.clear()
+                self.model_specs.clear()
                 self.is_ensemble = False
 
         # 2. Fallback to single ONNX model if ensemble unavailable
@@ -83,12 +85,10 @@ class LeafInference:
                 raise InferenceUnavailable("Trained ONNX model and classes.json are required.")
 
             try:
-                self.session = ort.InferenceSession(str(self.path), sess_options, providers=["CPUExecutionProvider"])
-                self.input_name = self.session.get_inputs()[0].name
                 self.classes = json.loads(self.classes_path.read_text(encoding="utf-8"))
-                LOGGER.info("Loaded single ONNX model from %s", self.path)
+                LOGGER.info("Single ONNX model configured from %s", self.path)
             except Exception as exc:
-                raise InferenceUnavailable(f"Could not load ONNX inference session from {self.path}") from exc
+                raise InferenceUnavailable(f"Could not read classes.json from {self.classes_path}") from exc
 
     @staticmethod
     def _preprocess_tensor(img: Image.Image) -> np.ndarray:
@@ -98,6 +98,30 @@ class LeafInference:
         std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
         arr = ((arr - mean) / std).astype(np.float32, copy=False)
         return np.transpose(arr, (2, 0, 1))[None, ...]
+
+    def _run_model_file(
+        self,
+        model_path: Path,
+        tensor_full: np.ndarray,
+        tensor_crop: Optional[np.ndarray],
+    ) -> np.ndarray:
+        """Loads, executes, and immediately releases an ONNX session to stay well below 512MB RAM."""
+        sess = self.ort.InferenceSession(str(model_path), self.sess_options, providers=["CPUExecutionProvider"])
+        try:
+            inp_name = sess.get_inputs()[0].name
+            logits_f = sess.run(None, {inp_name: tensor_full})[0][0]
+            shift_f = logits_f - np.max(logits_f)
+            p_f = np.exp(shift_f) / np.sum(np.exp(shift_f))
+
+            if tensor_crop is not None:
+                logits_c = sess.run(None, {inp_name: tensor_crop})[0][0]
+                shift_c = logits_c - np.max(logits_c)
+                p_c = np.exp(shift_c) / np.sum(np.exp(shift_c))
+                return 0.5 * p_f + 0.5 * p_c
+            return p_f
+        finally:
+            del sess
+            gc.collect()
 
     def predict(self, image: Image.Image) -> Dict[str, Any]:
         """Classifies the leaf image, with automatic guard against non-plant / inappropriate images."""
@@ -147,25 +171,14 @@ class LeafInference:
         except Exception as exc:
             LOGGER.warning("Leaf bbox focus skipped: %s", exc)
 
-        # Step 3: Run inference
+        # Step 3: Run sequential Tri-Model Ensemble inference
         if self.is_ensemble:
             blended = np.zeros(len(self.classes), dtype=np.float32)
             total_w = 0.0
             breakdown: Dict[str, Any] = {}
 
-            for m in self.models:
-                logits_f = m["session"].run(None, {m["input_name"]: tensor_full})[0][0]
-                shift_f = logits_f - np.max(logits_f)
-                p_f = np.exp(shift_f) / np.sum(np.exp(shift_f))
-
-                if tensor_crop is not None:
-                    logits_c = m["session"].run(None, {m["input_name"]: tensor_crop})[0][0]
-                    shift_c = logits_c - np.max(logits_c)
-                    p_c = np.exp(shift_c) / np.sum(np.exp(shift_c))
-                    p_m = 0.5 * p_f + 0.5 * p_c
-                else:
-                    p_m = p_f
-
+            for m in self.model_specs:
+                p_m = self._run_model_file(m["file"], tensor_full, tensor_crop)
                 w = m["weight"]
                 blended += w * p_m
                 total_w += w
@@ -185,18 +198,7 @@ class LeafInference:
                 f"classified with {round(float(np.max(probabilities)) * 100, 1)}% confidence."
             )
         else:
-            logits_f = self.session.run(None, {self.input_name: tensor_full})[0][0]
-            shift_f = logits_f - np.max(logits_f)
-            p_f = np.exp(shift_f) / np.sum(np.exp(shift_f))
-
-            if tensor_crop is not None:
-                logits_c = self.session.run(None, {self.input_name: tensor_crop})[0][0]
-                shift_c = logits_c - np.max(logits_c)
-                p_c = np.exp(shift_c) / np.sum(np.exp(shift_c))
-                probabilities = 0.5 * p_f + 0.5 * p_c
-            else:
-                probabilities = p_f
-
+            probabilities = self._run_model_file(self.path, tensor_full, tensor_crop)
             model_title = "VGG-19 Deep Neural Network"
             method_desc = "deep-feature-inference"
             top_single = int(np.argmax(probabilities))

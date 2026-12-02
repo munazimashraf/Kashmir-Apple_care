@@ -13,38 +13,71 @@ import {
 const API_BASE = '/api/v1';
 const REMOTE_FALLBACK = 'https://kashmir-apple-care.onrender.com/api/v1';
 
+async function parseJsonResponse<T>(res: Response): Promise<T> {
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    const snippet = (await res.text().catch(() => '')).slice(0, 80).trim();
+    if (snippet.startsWith('<')) {
+      throw new Error(`Server returned an HTML gateway page (${res.status}). Backend may be restarting; please retry in a moment.`);
+    }
+    throw new Error(`Unexpected response format (${res.status}).`);
+  }
+  return (await res.json()) as T;
+}
+
 async function fetchWithFallback<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   // 1. Try local/same-origin API first
   try {
     const res = await fetch(`${API_BASE}${endpoint}`, options);
-    if (res.ok) {
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+    if (res.ok && contentType.includes('application/json')) {
       return (await res.json()) as T;
     }
-    // If local server explicitly returned an auth/validation/business error (4xx), surface it directly
-    if (res.status >= 400 && res.status < 500 && res.status !== 404) {
+
+    // If same-origin explicitly returned an auth/validation/business JSON error (4xx), surface it directly
+    if (res.status >= 400 && res.status < 500 && res.status !== 404 && contentType.includes('application/json')) {
       const errData = await res.json().catch(() => null);
       const detail = errData?.detail || errData?.message || `Request error (${res.status})`;
-      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      throw new ApiBusinessError(typeof detail === 'string' ? detail : JSON.stringify(detail));
     }
   } catch (err: any) {
-    // Re-throw explicit 4xx validation/auth errors without masking them
-    if (err && err.message && !err.message.includes('Failed to fetch')) {
-      // Only fall through on network failure or 404/5xx
-      if (!err.message.startsWith('API error')) {
-        throw err;
-      }
+    if (err instanceof ApiBusinessError) {
+      throw err;
     }
+    // Network failure, 502/503 HTML proxy response, or local dev fallback -> proceed to remote backend
   }
 
-  // 2. Try remote production backend
-  const fallbackRes = await fetch(`${REMOTE_FALLBACK}${endpoint}`, options);
-  if (!fallbackRes.ok) {
-    const errData = await fallbackRes.json().catch(() => null);
-    const detail = errData?.detail || errData?.message || `API error (${fallbackRes.status})`;
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+  // 2. Try remote production backend (with one short retry for cold-start 502/503/504)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const fallbackRes = await fetch(`${REMOTE_FALLBACK}${endpoint}`, options);
+    const ct = (fallbackRes.headers.get('content-type') || '').toLowerCase();
+
+    if (fallbackRes.ok && ct.includes('application/json')) {
+      return (await fallbackRes.json()) as T;
+    }
+
+    if ((fallbackRes.status === 502 || fallbackRes.status === 503 || fallbackRes.status === 504) && attempt === 0) {
+      await new Promise((r) => setTimeout(r, 1500));
+      continue;
+    }
+
+    if (!fallbackRes.ok) {
+      if (ct.includes('application/json')) {
+        const errData = await fallbackRes.json().catch(() => null);
+        const detail = errData?.detail || errData?.message || `API error (${fallbackRes.status})`;
+        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      }
+      throw new Error(`Backend service is temporarily unavailable (HTTP ${fallbackRes.status}). Please retry in a few seconds.`);
+    }
+
+    return parseJsonResponse<T>(fallbackRes);
   }
-  return (await fallbackRes.json()) as T;
+
+  throw new Error('Backend service did not respond. Please retry in a few seconds.');
 }
+
+class ApiBusinessError extends Error {}
 
 // -------------------------------------------------------------
 // Diagnosis & AI Services
