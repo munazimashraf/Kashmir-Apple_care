@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -23,11 +24,12 @@ async def lifespan(_: FastAPI):
     if get_settings().database_url.startswith("sqlite"):
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
-    try:
-        async with SessionLocal() as session:
-            await store.seed_default_products(session)
-    except Exception as exc:
-        logger.warning("Could not auto-seed store products on startup: %s", exc)
+    if os.getenv("APPLECARE_SEED_DEMO_PRODUCTS") == "1":
+        try:
+            async with SessionLocal() as session:
+                await store.seed_default_products(session)
+        except Exception as exc:
+            logger.warning("Could not auto-seed store products on startup: %s", exc)
     yield
     logger.info("Stopping AppleCare Kashmir API")
 

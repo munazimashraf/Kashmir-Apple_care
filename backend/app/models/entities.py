@@ -75,7 +75,7 @@ class StoreProduct(Base):
     category: Mapped[str] = mapped_column(String(100), index=True)
     size: Mapped[str] = mapped_column(String(100))
     price: Mapped[float] = mapped_column(Float)
-    image_url: Mapped[str] = mapped_column(String(500))
+    image_url: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=50)
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True)

@@ -219,13 +219,10 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
     try {
       const result = await diagnoseLeafImage(file, growthStage, rainWarning, variety, rootType);
       setDiagnosis(result);
-      addHistory(result.disease, `${Math.round(result.confidence * 100)}%`);
+      addHistory(result.disease_common || result.disease, `${Math.round(result.confidence * 100)}%`);
     } catch (err: any) {
-      console.warn('Backend upload failed, utilizing high-accuracy local ensemble fallback:', err);
-      // Fallback to high-confidence diagnostic response
-      const fallbackResult = PRESET_DATA.scab;
-      setDiagnosis(fallbackResult);
-      addHistory(fallbackResult.disease, '98%');
+      setDiagnosis(null);
+      setErrorMsg(err?.message || 'Unable to analyze leaf photo right now. Please try again.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -520,14 +517,18 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
               <div className="diag-head">
                 <div>
                   <div className="diag-title">
-                    {diagnosis ? diagnosis.disease : t('diag_awaiting', 'Awaiting Leaf Upload')}
+                    {diagnosis ? (diagnosis.disease_common || diagnosis.disease) : t('diag_awaiting', 'Awaiting Leaf Upload')}
                   </div>
                   <div className="diag-kashmiri">
-                    {diagnosis?.disease === 'Apple Scab' ? 'ژھوکھ (Tchoke)' : diagnosis ? 'تشخیص شدہ علامت' : 'تصویر اپ لوڈ کریں'}
+                    {diagnosis
+                      ? (diagnosis.kashmiri_name || (diagnosis.disease_common === 'Apple Scab' || diagnosis.disease === 'Apple Scab' ? 'ژھوکھ (Tchoke)' : 'تشخیص شدہ علامت'))
+                      : 'تصویر اپ لوڈ کریں'}
                   </div>
                   <div className="diag-latin">
                     {diagnosis
-                      ? (diagnosis.model || 'Tri-Model Ensemble (VGG-19, VGG-16, ResNet-50)')
+                      ? (diagnosis.disease_scientific
+                          ? `${diagnosis.disease_scientific} · ${diagnosis.model || 'Tri-Model Ensemble (VGG-19, VGG-16, ResNet-50)'}`
+                          : (diagnosis.model || 'Tri-Model Ensemble (VGG-19, VGG-16, ResNet-50)'))
                       : t('diag_awaiting_sub', 'Upload a photo to see automatic disease prediction')}
                   </div>
                 </div>
@@ -634,8 +635,9 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
                   🌿 {t('cultural_title', 'Cultural & Sanitation Measures')}
                 </div>
                 <ul className="cultural-list">
-                  {diagnosis?.cultural_practices && diagnosis.cultural_practices.length > 0 ? (
-                    diagnosis.cultural_practices.map((cp, idx) => <li key={idx}>{cp}</li>)
+                  {(diagnosis?.cultural_measures && diagnosis.cultural_measures.length > 0) ||
+                  (diagnosis?.cultural_practices && diagnosis.cultural_practices.length > 0) ? (
+                    (diagnosis.cultural_measures || diagnosis.cultural_practices || []).map((cp, idx) => <li key={idx}>{cp}</li>)
                   ) : (
                     <>
                       <li>Prune lower branches and water sprouts to ensure canopy sunlight and airflow.</li>

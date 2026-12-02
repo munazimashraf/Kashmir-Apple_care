@@ -75,7 +75,7 @@ class ProductBase(BaseModel):
     category: str = Field(min_length=1, max_length=100)
     size: str = Field(min_length=1, max_length=100)
     price: float = Field(ge=0)
-    image_url: str = Field(min_length=1, max_length=500)
+    image_url: str = Field(min_length=1)
     description: str = Field(default="")
     stock_quantity: int = Field(default=50, ge=0)
     in_stock: bool = True

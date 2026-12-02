@@ -1,5 +1,20 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { OrchardLocation, WeatherData } from '../types';
+
+export const KASHMIR_DISTRICT_OPTIONS = [
+  { name: 'Shopian', label: 'Shopian (Apple Bowl)', lat: 33.7182, lon: 74.8322 },
+  { name: 'Sopore', label: 'Sopore (Fruit Mandi)', lat: 34.2981, lon: 74.4716 },
+  { name: 'Baramulla', label: 'Baramulla', lat: 34.2088, lon: 74.3436 },
+  { name: 'Pulwama', label: 'Pulwama (South Valley)', lat: 33.8731, lon: 74.8987 },
+  { name: 'Anantnag', label: 'Anantnag', lat: 33.7311, lon: 75.1487 },
+  { name: 'Kulgam', label: 'Kulgam (Noorabad)', lat: 33.645, lon: 75.018 },
+  { name: 'Srinagar', label: 'Srinagar', lat: 34.0837, lon: 74.7973 },
+  { name: 'Budgam', label: 'Budgam', lat: 34.015, lon: 74.717 },
+  { name: 'Kupwara', label: 'Kupwara', lat: 34.5262, lon: 74.2546 },
+  { name: 'Ganderbal', label: 'Ganderbal', lat: 34.2165, lon: 74.7816 },
+  { name: 'Bandipora', label: 'Bandipora', lat: 34.4226, lon: 74.6477 },
+];
 
 interface HeroProps {
   variety: string;
@@ -10,6 +25,13 @@ interface HeroProps {
   setGrowthStage: (s: string) => void;
   rainWarning: boolean;
   setRainWarning: (rw: boolean) => void;
+  location: OrchardLocation;
+  weatherData: WeatherData | null;
+  weatherLoading: boolean;
+  weatherError: string | null;
+  gpsLoading: boolean;
+  onSelectDistrict: (districtName: string) => void;
+  onRequestGps: () => void;
 }
 
 const VARIETIES = [
@@ -47,8 +69,37 @@ export const Hero: React.FC<HeroProps> = ({
   setGrowthStage,
   rainWarning,
   setRainWarning,
+  location,
+  weatherData,
+  weatherLoading,
+  weatherError,
+  gpsLoading,
+  onSelectDistrict,
+  onRequestGps,
 }) => {
   const { t } = useLanguage();
+
+  const today = weatherData?.forecast_days?.[0];
+  const isRainRisk = Boolean(weatherData?.rain_within_12_hours || (today && today.status === 'no_spray'));
+  const weatherIcon = today?.icon || (isRainRisk ? '🌧️' : '⛅');
+  const tempDisplay = today ? `${Math.round(today.temp_max)}°C` : '--°C';
+  const summaryDisplay = weatherLoading
+    ? 'Querying live forecast…'
+    : weatherError
+    ? 'Weather service unavailable'
+    : today
+    ? `${today.temp_min}°–${today.temp_max}°C · Wind ${today.wind_max_kmh ?? today.wind_speed ?? '--'} km/h`
+    : 'Select district or use GPS';
+
+  const alertMessage = weatherLoading
+    ? 'Checking 12-hour spray safety window…'
+    : weatherError
+    ? weatherError
+    : weatherData?.week_summary || today?.skuast_directive || 'Check spray safety window before spraying.';
+
+  const matchedDistrictValue = KASHMIR_DISTRICT_OPTIONS.some((d) => d.name === location.district)
+    ? location.district
+    : 'Shopian';
 
   return (
     <section className="hero">
@@ -145,24 +196,64 @@ export const Hero: React.FC<HeroProps> = ({
           </div>
         </div>
 
-        {/* Right side AI Trust cards */}
-        <div className="hero-aside">
-          <div className="hero-stat-card">
-            <span className="hero-stat-badge">🎯 98.6% Accuracy</span>
-            <h4>Tri-Model Deep Neural Ensemble</h4>
-            <p>
-              VGG-19 + VGG-16 + ResNet-50 soft-voting with Botanical PlantVillage & Kashmir indigenous orchard datasets.
-            </p>
+        {/* Live Location & Weather Panel */}
+        <aside className="panel weather" aria-label="Live Orchard Location and Weather">
+          <div className="weather-top">
+            <div>
+              <div className="eyebrow">{t('weather_eyebrow', '🌦️ Live Orchard Microclimate')}</div>
+              <h3 id="weatherLocation">
+                {gpsLoading ? 'Detecting GPS location…' : location.displayName}
+              </h3>
+              {location.isGps && (
+                <div style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 700, marginTop: '2px' }}>
+                  📍 GPS: {location.lat.toFixed(4)}°N, {location.lon.toFixed(4)}°E
+                </div>
+              )}
+            </div>
+            <div className="weather-icon" id="weatherIcon">{weatherIcon}</div>
           </div>
 
-          <div className="hero-stat-card">
-            <span className="hero-stat-badge advisory">🌿 Kashmir Orchard Advisory</span>
-            <h4>Integrated Pest Management 2024–2026</h4>
-            <p>
-              Chemical dosages calibrated per 100L, 1,000L tank and 16L knapsack sprayer.
-            </p>
+          <div className="weather-temp-row">
+            <strong id="weatherTemp">{tempDisplay}</strong>
+            <span className="weather-summary" id="weatherSummary">{summaryDisplay}</span>
           </div>
-        </div>
+
+          <div className={`weather-alert ${isRainRisk || weatherError ? 'warn' : 'safe'}`} id="weatherAlert">
+            <span>{weatherLoading ? '⌛' : isRainRisk || weatherError ? '⚠️' : '✅'}</span>
+            <span id="weatherAlertText">{alertMessage}</span>
+          </div>
+
+          <div className="weather-actions">
+            <button
+              type="button"
+              className={`btn ghost ${location.isGps ? 'active' : ''}`}
+              id="locateBtn"
+              onClick={onRequestGps}
+              disabled={gpsLoading}
+              style={{ padding: '6px 12px', fontSize: '12px' }}
+            >
+              {gpsLoading ? 'Locating…' : '⌖ Use GPS'}
+            </button>
+
+            <select
+              id="districtSelect"
+              className="input-select"
+              aria-label="Select Kashmir District"
+              value={matchedDistrictValue}
+              onChange={(e) => onSelectDistrict(e.target.value)}
+            >
+              {KASHMIR_DISTRICT_OPTIONS.map((d) => (
+                <option key={d.name} value={d.name}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+
+            <small id="weatherUpdated" style={{ color: 'var(--muted)', fontSize: '11px' }}>
+              {weatherData?.updated_at ? `Updated ${weatherData.updated_at.split(' ')[1] || weatherData.updated_at}` : 'Live sync'}
+            </small>
+          </div>
+        </aside>
       </div>
     </section>
   );

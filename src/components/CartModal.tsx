@@ -26,6 +26,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [district, setDistrict] = useState('Shopian');
   const [address, setAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery');
@@ -53,15 +54,22 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
 
     try {
       const order = await placeStoreOrder({
-        customer_name: name,
+        customer_name: name.trim(),
         customer_phone: phone.trim(),
+        customer_email: email.trim() || undefined,
         district,
-        delivery_address: address,
+        delivery_address: address.trim(),
         payment_method: paymentMethod,
-        notes: notes || undefined,
+        notes: notes.trim() || undefined,
         items: cart.map((item) => ({
           product_id: item.product.id,
+          name: item.product.name,
+          category: item.product.category,
+          size: item.product.size,
+          price: item.product.price,
           quantity: item.quantity,
+          image_url: item.product.image_url,
+          total: Number((item.product.price * item.quantity).toFixed(2)),
         })),
       });
 
@@ -71,15 +79,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
         total: order.total_amount,
       });
     } catch (err: any) {
-      console.warn('Backend order placement failed, generating offline order ID:', err);
-      // Fallback local order creation
-      const mockOrderNo = `HD-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-      const total = totalAmount;
-      clearCart();
-      setSuccessOrder({
-        orderNumber: mockOrderNo,
-        total,
-      });
+      setErrorMsg(err?.message || 'Unable to place order right now. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -133,15 +133,14 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
         </button>
 
         {successOrder ? (
-          /* Order Confirmation View */
           <div style={{ textAlign: 'center', padding: '16px 8px' }}>
             <div style={{ fontSize: '48px', marginBottom: '8px' }}>🎉</div>
             <div className="eyebrow" style={{ color: '#047857' }}>Order Placed Successfully</div>
             <h3 style={{ fontSize: '22px', fontWeight: 850, color: 'var(--deep)', margin: '4px 0 10px' }}>
-              Mubarak! Order Confirmed
+              Order Confirmed
             </h3>
             <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 20px' }}>
-              Your high-density equipment order has been registered in the system. An orchard logistics specialist will contact you shortly for delivery scheduling.
+              Your high-density equipment order has been saved. Save your tracking number below to follow order updates.
             </p>
 
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px', padding: '16px', textAlign: 'left', marginBottom: '20px' }}>
@@ -186,19 +185,17 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
             </div>
           </div>
         ) : (
-          /* Checkout View */
           <div>
             <div className="eyebrow">🛒 Orchard Input Checkout</div>
             <h3 style={{ fontSize: '20px', fontWeight: 850, color: 'var(--deep)', margin: '4px 0 14px' }}>
               High-Density Equipment Order ({totalCount} items)
             </h3>
 
-            {/* Cart Items List */}
             {cart.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '36px 12px', color: 'var(--muted)' }}>
                 <div style={{ fontSize: '36px', marginBottom: '8px' }}>🛒</div>
                 <b>Your cart is currently empty.</b>
-                <p style={{ fontSize: '12px', marginTop: '4px' }}>Browse the High-Density Store below to add rootstocks, trellis wire, and tools.</p>
+                <p style={{ fontSize: '12px', marginTop: '4px' }}>Add items from the High-Density Store to place an order.</p>
               </div>
             ) : (
               <div style={{ marginBottom: '18px' }}>
@@ -265,7 +262,6 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
               </div>
             )}
 
-            {/* Form */}
             {cart.length > 0 && (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -276,7 +272,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Ghulam Nabi Lone"
+                      placeholder="Full name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="store-search-input"
@@ -290,7 +286,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                     <input
                       type="tel"
                       required
-                      placeholder="10-digit Mobile (e.g. 9419012345)"
+                      placeholder="10-digit mobile number"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="store-search-input"
@@ -327,10 +323,24 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                       className="store-size-select"
                       style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--line)' }}
                     >
-                      <option value="Cash on Delivery">💵 Cash on Delivery (Pay at Orchard)</option>
+                      <option value="Cash on Delivery">💵 Cash on Delivery</option>
                       <option value="UPI on Delivery">📱 UPI / QR Code on Delivery</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '11.5px', fontWeight: 750, color: 'var(--ink)', display: 'block', marginBottom: '4px' }}>
+                    Email (optional)
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="Order confirmation email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="store-search-input"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--line)' }}
+                  />
                 </div>
 
                 <div>
@@ -340,7 +350,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                   <textarea
                     required
                     rows={2}
-                    placeholder="e.g. Near Pinjora Cold Store, Main Orchard Road, Shopian"
+                    placeholder="Village, road, nearest landmark"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="store-search-input"
@@ -354,7 +364,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Call 1 hour prior to delivery; unload near tractor gate."
+                    placeholder="Any delivery timing or unloading notes"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className="store-search-input"
@@ -362,17 +372,16 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                   />
                 </div>
 
-                {/* Total Breakdown */}
                 <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '12px 14px', marginTop: '4px' }}>
-                  <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', fontSize: '12.5px', color: '#166534', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#166534', marginBottom: '4px' }}>
                     <span>Subtotal:</span>
                     <span style={{ fontWeight: 700 }}>₹{totalAmount.toLocaleString('en-IN')}</span>
                   </div>
-                  <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', fontSize: '12.5px', color: '#166534', marginBottom: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#166534', marginBottom: '6px' }}>
                     <span>Kashmir Valley Delivery:</span>
                     <span style={{ fontWeight: 700, color: '#059669' }}>FREE</span>
                   </div>
-                  <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', fontSize: '15px', fontWeight: 850, color: 'var(--deep)', borderTop: '1px dashed #86efac', paddingTop: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', fontWeight: 850, color: 'var(--deep)', borderTop: '1px dashed #86efac', paddingTop: '6px' }}>
                     <span>Grand Total:</span>
                     <span>₹{totalAmount.toLocaleString('en-IN')}</span>
                   </div>
@@ -390,7 +399,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
                   className="btn primary"
                   style={{ padding: '12px', fontSize: '14px', fontWeight: 800, borderRadius: '10px', marginTop: '4px' }}
                 >
-                  {isSubmitting ? 'Confirming Order…' : '✅ Confirm Orchard Order'}
+                  {isSubmitting ? 'Placing Order…' : '✅ Confirm Orchard Order'}
                 </button>
               </form>
             )}

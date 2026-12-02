@@ -11,7 +11,7 @@ interface OrderTrackerModalProps {
 const STATUS_STEPS = [
   { key: 'received', label: 'Received', icon: '📝' },
   { key: 'confirmed', label: 'Confirmed', icon: '✅' },
-  { key: 'in_transit', label: 'In Transit', icon: '🚚' },
+  { key: 'dispatched', label: 'Dispatched', icon: '🚚' },
   { key: 'delivered', label: 'Delivered', icon: '🍏' },
 ];
 
@@ -22,75 +22,44 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [searched, setSearched] = useState(false);
-
-  useEffect(() => {
-    if (initialQuery) {
-      setQuery(initialQuery);
-      handleSearch(initialQuery);
-    }
-  }, [initialQuery, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSearch = async (q = query) => {
     const trimmed = q.trim();
     if (!trimmed) return;
 
     setIsLoading(true);
+    setErrorMsg(null);
     setSearched(true);
     try {
       const results = await trackStoreOrders(trimmed);
-      setOrders(results || []);
-    } catch (_) {
-      // Offline fallback mock match
-      if (trimmed.toUpperCase().startsWith('HD-') || trimmed.length === 10) {
-        setOrders([
-          {
-            id: 'mock_1',
-            order_number: trimmed.toUpperCase().startsWith('HD-') ? trimmed.toUpperCase() : 'HD-2026-98432',
-            customer_name: 'Ghulam Nabi Lone',
-            customer_phone: trimmed.length === 10 ? trimmed : '9419012345',
-            district: 'Shopian',
-            delivery_address: 'Main Orchard Road, Pinjora, Shopian',
-            items: [
-              {
-                product_id: 'prod_1',
-                name: 'Red Velox on M9 Rootstock',
-                size: '2-Year Feathered',
-                quantity: 25,
-                price: 480,
-                total: 12000,
-              },
-              {
-                product_id: 'prod_4',
-                name: 'High-Tensile Trellis Wire',
-                size: '25kg Coil',
-                quantity: 2,
-                price: 3650,
-                total: 7300,
-              },
-            ],
-            total_amount: 19300,
-            payment_method: 'Cash on Delivery',
-            status: 'confirmed',
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      } else {
-        setOrders([]);
-      }
+      setOrders(Array.isArray(results) ? results : []);
+    } catch (err: any) {
+      setOrders([]);
+      setErrorMsg(err?.message || 'Unable to query order tracking server.');
     } finally {
       setIsLoading(false);
     }
   };
 
+  useEffect(() => {
+    if (isOpen && initialQuery) {
+      setQuery(initialQuery);
+      handleSearch(initialQuery);
+    } else if (!isOpen) {
+      setErrorMsg(null);
+    }
+  }, [initialQuery, isOpen]);
+
+  if (!isOpen) return null;
+
   const getStepClass = (stepKey: string, currentStatus: string) => {
     const orderLevels: Record<string, number> = {
       received: 1,
       confirmed: 2,
-      in_transit: 3,
+      dispatched: 3,
       delivered: 4,
     };
     const currentLevel = orderLevels[currentStatus] || 1;
@@ -144,7 +113,6 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
           Track Your High-Density Orders
         </h3>
 
-        {/* Search Bar */}
         <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
           <input
             type="text"
@@ -159,14 +127,18 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
             type="button"
             className="btn primary"
             onClick={() => handleSearch()}
+            disabled={isLoading}
             style={{ padding: '9px 18px', fontSize: '13px', fontWeight: 750, borderRadius: '10px' }}
           >
             {isLoading ? 'Searching…' : 'Search'}
           </button>
         </div>
 
-        {/* Results */}
-        {orders.length > 0 ? (
+        {errorMsg ? (
+          <div style={{ padding: '14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#b91c1c', fontSize: '13px' }}>
+            ⚠️ {errorMsg}
+          </div>
+        ) : orders.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {orders.map((o) => (
               <div
@@ -178,7 +150,6 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                   padding: '18px',
                 }}
               >
-                {/* Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
                   <div>
                     <span style={{ fontSize: '11px', fontWeight: 750, color: 'var(--muted)' }}>ORDER NUMBER</span>
@@ -187,16 +158,15 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                     </div>
                   </div>
                   <span className={`order-status-badge ${o.status}`} style={{ textTransform: 'capitalize' }}>
-                    {o.status.replace('_', ' ')}
+                    {o.status}
                   </span>
                 </div>
 
-                {/* Visual Step Progress */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', margin: '16px 0 20px', position: 'relative' }}>
-                  {STATUS_STEPS.map((st, i) => {
+                  {STATUS_STEPS.map((st) => {
                     const cls = getStepClass(st.key, o.status);
                     return (
-                      <div key={st.key} style={{ textAlign: 'center', flex: 1, position: 'relative' }}>
+                      <div key={st.key} style={{ textAlign: 'center', flex: 1 }}>
                         <div
                           style={{
                             width: '32px',
@@ -221,21 +191,19 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                   })}
                 </div>
 
-                {/* Customer Details */}
                 <div style={{ background: '#fff', padding: '12px', borderRadius: '10px', fontSize: '12px', marginBottom: '12px', lineHeight: '1.6' }}>
                   <div>👤 <b>Grower:</b> {o.customer_name} ({o.customer_phone})</div>
                   <div>📍 <b>Delivery Address:</b> {o.delivery_address}, {o.district}</div>
                   <div>💳 <b>Payment Method:</b> {o.payment_method}</div>
                 </div>
 
-                {/* Items */}
                 <div style={{ fontSize: '12px' }}>
                   <b>Items in this order:</b>
                   <div style={{ marginTop: '6px' }}>
                     {o.items?.map((item, idx) => (
                       <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #e2e8f0' }}>
                         <span>
-                          {item.name} ({item.size}) × <b>{item.quantity}</b>
+                          {item.name} {item.size ? `(${item.size})` : ''} × <b>{item.quantity}</b>
                         </span>
                         <span style={{ fontWeight: 700 }}>₹{item.total.toLocaleString('en-IN')}</span>
                       </div>
@@ -252,7 +220,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
           </div>
         ) : searched ? (
           <div style={{ textAlign: 'center', padding: '30px 12px', color: 'var(--muted)', fontSize: '13px' }}>
-            ❌ No active orders found matching "{query}". Please verify your phone number or Order ID.
+            No orders found matching "{query}". Please verify your phone number or Order ID.
           </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)', fontSize: '12.5px' }}>

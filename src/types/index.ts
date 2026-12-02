@@ -1,5 +1,13 @@
 export type AppLanguage = 'en' | 'ur' | 'ks';
 
+export interface OrchardLocation {
+  lat: number;
+  lon: number;
+  district: string;
+  displayName: string;
+  isGps?: boolean;
+}
+
 export interface DiagnosisAlternative {
   disease: string;
   confidence: number;
@@ -20,47 +28,57 @@ export interface DiagnosisResult {
   is_plant: boolean;
   inappropriate: boolean;
   error?: string;
+  disease_common?: string;
+  disease_scientific?: string;
+  kashmiri_name?: string;
   model?: string;
   ensemble_breakdown?: Record<string, { disease: string; confidence: number; weight: number }>;
   guardrails?: string[];
   recommendations?: RecommendationProduct[];
   cultural_practices?: string[];
+  cultural_measures?: string[];
   notes?: string;
   alternatives?: DiagnosisAlternative[];
   growth_stage?: string;
   rain_within_12_hours?: boolean;
   heatmap?: {
-    method: string;
-    area: string;
+    method?: string;
+    area?: string;
+    [key: string]: any;
   };
 }
 
 export interface ForecastDay {
   date: string;
+  day_name?: string;
   status: 'optimal' | 'marginal' | 'no_spray';
+  status_label?: string;
+  icon?: string;
   temp_max: number;
   temp_min: number;
-  rain_prob: number;
-  wind_speed: number;
-  condition: string;
+  rain_sum_mm?: number;
+  rain_prob_pct?: number;
+  rain_prob?: number;
+  wind_max_kmh?: number;
+  wind_speed?: number;
+  condition?: string;
   best_hours: string;
   skuast_directive: string;
+  primary_risk?: string;
   humidity?: number;
 }
 
 export interface WeatherData {
+  provider?: string;
   district: string;
   name?: string;
-  temperature?: number;
-  condition?: string;
-  humidity?: number;
-  wind_speed?: number;
-  rain_prob?: number;
-  spray_window?: {
-    safe_to_spray: boolean;
-    reason: string;
-    next_window_hours: number;
-  };
+  elevation_m?: number;
+  latitude?: number;
+  longitude?: number;
+  rain_within_12_hours?: boolean;
+  optimal_days_count?: number;
+  week_summary?: string;
+  updated_at?: string;
   forecast_days: ForecastDay[];
 }
 
@@ -116,6 +134,8 @@ export interface CartItem {
   quantity: number;
 }
 
+export type OrderStatus = 'received' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+
 export interface StoreOrder {
   id: string;
   order_number: string;
@@ -125,27 +145,32 @@ export interface StoreOrder {
   district: string;
   delivery_address: string;
   items: Array<{
-    product_id: string;
+    product_id?: string | null;
     name: string;
-    size: string;
-    quantity: number;
+    category?: string | null;
+    size?: string | null;
     price: number;
+    quantity: number;
+    image_url?: string | null;
     total: number;
   }>;
   total_amount: number;
   payment_method: string;
-  status: 'received' | 'confirmed' | 'in_transit' | 'delivered' | 'cancelled';
+  status: OrderStatus;
   notes?: string | null;
   created_at: string;
 }
 
 export interface AdminStats {
   total_orders: number;
-  received: number;
-  confirmed: number;
-  dispatched: number;
-  delivered: number;
+  received_orders: number;
+  confirmed_orders: number;
+  dispatched_orders: number;
+  delivered_orders: number;
+  cancelled_orders: number;
   total_revenue: number;
+  total_products: number;
+  in_stock_products: number;
 }
 
 export interface Dealer {
