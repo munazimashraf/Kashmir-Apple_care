@@ -3,6 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
 
 interface BottomDockProps {
+  onOpenSprayCalendar: () => void;
   onOpenTankCalc: () => void;
   onOpenDealers: () => void;
   onOpenExperts: () => void;
@@ -10,6 +11,7 @@ interface BottomDockProps {
 }
 
 export const BottomDock: React.FC<BottomDockProps> = ({
+  onOpenSprayCalendar,
   onOpenTankCalc,
   onOpenDealers,
   onOpenExperts,
@@ -49,7 +51,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
         <button
           type="button"
           className="dock-link"
-          onClick={() => scrollTo('sprayCalendarSection')}
+          onClick={onOpenSprayCalendar}
           title="Spray Calendar"
         >
           {t('nav_calendar', '📅 Spray Calendar')}

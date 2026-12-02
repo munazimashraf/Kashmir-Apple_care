@@ -4,6 +4,8 @@ import { fetchSprayCalendar } from '../services/api';
 import { SprayCalendarStage } from '../types';
 
 interface SprayCalendarProps {
+  isOpen: boolean;
+  onToggle: () => void;
   onOpenTankCalc: () => void;
   onOpenDealers: () => void;
   onOpenExperts: () => void;
@@ -319,6 +321,8 @@ const DEFAULT_STAGES: SprayCalendarStage[] = [
 ];
 
 export const SprayCalendar: React.FC<SprayCalendarProps> = ({
+  isOpen,
+  onToggle,
   onOpenTankCalc,
   onOpenDealers,
   onOpenExperts,
@@ -333,7 +337,7 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
         if (data && data.length > 0) setStages(data);
       })
       .catch((err) => {
-        console.warn('Using local SKUAST-K Spray Calendar fallback:', err);
+        console.warn('Using local spray calendar fallback:', err);
       });
   }, []);
 
@@ -341,199 +345,218 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
 
   return (
     <section className="calendar-section shell" id="sprayCalendarSection">
-      <div className="calendar-panel">
-        {/* Header */}
-        <div className="calendar-header">
+      <div className="calendar-panel" style={{ padding: isOpen ? '30px 32px' : '22px 28px' }}>
+        {/* Header (Always visible; acts as accordion toggle) */}
+        <div
+          className="calendar-header"
+          style={{
+            marginBottom: isOpen ? '24px' : '0',
+            alignItems: 'center',
+            cursor: isOpen ? 'default' : 'pointer',
+          }}
+          onClick={() => {
+            if (!isOpen) onToggle();
+          }}
+        >
           <div>
             <div className="eyebrow">{t('calendar_eyebrow', '📅 Phenological Integrated Pest Management')}</div>
             <h2>{t('calendar_title', 'Annual Apple Spray Calendar (2024–2026)')}</h2>
             <p>
               {t(
                 'calendar_subhead',
-                'Official 8-stage phenological spray guide, commercial brand alternatives, knapsack vs power-tanker dosages, cultural sanitation, and tank compatibility matrix.'
+                '8-stage phenological spray guide, commercial brand alternatives, knapsack vs power-tanker dosages, cultural sanitation, and tank compatibility.'
               )}
             </p>
           </div>
 
-          <div className="calendar-actions">
+          <div
+            className="calendar-actions"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
-              className="btn secondary"
-              onClick={onOpenTankCalc}
-              title="Tank Calculator"
+              className={isOpen ? 'btn ghost' : 'btn primary'}
+              onClick={onToggle}
+              aria-expanded={isOpen}
+              style={{ padding: '9px 16px', fontSize: '13px', fontWeight: 750 }}
             >
-              ⚖️ {t('drawer_tank_btn', 'Tank Calculator')}
+              {isOpen ? '▲ Hide Spray Calendar' : '📅 Open Spray Calendar ▾'}
             </button>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={onOpenDealers}
-              title="Nearest Dealers"
-            >
-              🏪 {t('drawer_dealers_btn', 'Nearest Dealers')}
-            </button>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={onOpenExperts}
-              title="Talk to Expert"
-            >
-              📞 {t('drawer_expert_btn', 'Talk to Expert')}
-            </button>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => window.print()}
-              title="Print Calendar"
-            >
-              🖨️ {t('btn_print_stage', 'Print Stage')}
-            </button>
+
+            {isOpen && (
+              <>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={onOpenTankCalc}
+                  title="Tank Calculator"
+                >
+                  ⚖️ {t('drawer_tank_btn', 'Tank Calculator')}
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={onOpenDealers}
+                  title="Nearest Dealers"
+                >
+                  🏪 {t('drawer_dealers_btn', 'Nearest Dealers')}
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={onOpenExperts}
+                  title="Talk to Expert"
+                >
+                  📞 {t('drawer_expert_btn', 'Talk to Expert')}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => window.print()}
+                  title="Print Calendar"
+                >
+                  🖨️ {t('btn_print_stage', 'Print Stage')}
+                </button>
+              </>
+            )}
           </div>
         </div>
 
-        {/* 8-Stage Timeline Navigation */}
-        <div className="stage-timeline-nav" role="tablist">
-          {stages.map((stg, idx) => (
-            <button
-              key={stg.id || idx}
-              type="button"
-              role="tab"
-              aria-selected={activeStageIndex === idx}
-              className={`stage-timeline-btn ${activeStageIndex === idx ? 'active' : ''}`}
-              onClick={() => setActiveStageIndex(idx)}
-            >
-              <div className="stage-step-num">Stage 0{stg.stage_number}</div>
-              <div className="stage-btn-name">{stg.stage_name.split('(')[0]}</div>
-              <div className="stage-btn-kashmiri">{stg.kashmiri_name.split('(')[0]}</div>
-            </button>
-          ))}
-        </div>
-
-        {/* Active Stage Hero Banner */}
-        <div className="stage-hero-banner">
-          <div className="stage-hero-top">
-            <div>
-              <span className="stage-pill-tag">STAGE 0{activeStage.stage_number} OF 08</span>
-              <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#fff', margin: '6px 0 2px' }}>
-                {activeStage.stage_name}
-              </h3>
-              <div style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '14px' }}>
-                {activeStage.kashmiri_name}
-              </div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.8 }}>
-                RECOMMENDED TIMING
-              </div>
-              <b style={{ fontSize: '15px' }}>{activeStage.timing}</b>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '14px', background: 'rgba(0,0,0,0.18)', padding: '12px 14px', borderRadius: '10px', fontSize: '13px' }}>
-            <div style={{ marginBottom: '4px' }}>
-              🌳 <b>Tree Phenology:</b> {activeStage.tree_phenology}
-            </div>
-            <div>
-              🎯 <b>Target Pathogens & Pests:</b> {activeStage.target_pests?.join(' · ') || 'General orchard hygiene'}
-            </div>
-          </div>
-        </div>
-
-        {/* Chemical Formulations */}
-        <div style={{ marginBottom: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-            <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--deep)', margin: 0 }}>
-              🧴 Recommended Fungicides, Acaricides & Mineral Formulations
-            </h4>
-            <span style={{ fontSize: '11.5px', fontWeight: 650, color: 'var(--muted)', background: '#f8fafc', padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--line)' }}>
-              Exact Tank Dosages: 100L · 1,000L Power Sprayer · 16L Knapsack
-            </span>
-          </div>
-
-          <div className="calendar-products-grid">
-            {activeStage.products?.map((p, idx) => (
-              <div key={idx} className="calendar-prod-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
-                  <b style={{ fontSize: '14px', color: 'var(--deep)' }}>{p.product}</b>
-                  {p.common_brands && (
-                    <span style={{ fontSize: '10.5px', background: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: '4px' }}>
-                      {p.common_brands.split(',')[0]}
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ fontSize: '11.5px', color: 'var(--muted)', marginBottom: '10px' }}>
-                  {p.purpose}
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', background: '#f8fafc', padding: '8px', borderRadius: '8px', textAlign: 'center', fontSize: '11px', marginBottom: '8px' }}>
-                  <div>
-                    <div style={{ color: 'var(--muted)', fontSize: '9.5px', fontWeight: 700 }}>PER 100L</div>
-                    <b style={{ color: '#047857' }}>{p.dosage_per_100l}</b>
-                  </div>
-                  <div>
-                    <div style={{ color: 'var(--muted)', fontSize: '9.5px', fontWeight: 700 }}>PER 1,000L TANK</div>
-                    <b style={{ color: '#047857' }}>{p.dosage_per_1000l || '10x Rate'}</b>
-                  </div>
-                  <div>
-                    <div style={{ color: 'var(--muted)', fontSize: '9.5px', fontWeight: 700 }}>16L KNAPSACK</div>
-                    <b style={{ color: '#047857' }}>{p.dosage_per_16l || 'Calculated'}</b>
-                  </div>
-                </div>
-
-                {p.mixing_instructions && (
-                  <div style={{ fontSize: '10.5px', color: '#065f46', background: '#ecfdf5', padding: '6px 8px', borderRadius: '6px' }}>
-                    💧 <b>Mixing Tip:</b> {p.mixing_instructions}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Foliar Fertilizers & Micronutrients */}
-        {activeStage.fertilizers && activeStage.fertilizers.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-              <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#047857', margin: 0 }}>
-                🌱 Stage-Specific Foliar Fertilizers & Micronutrients
-              </h4>
-              <span style={{ fontSize: '11.5px', fontWeight: 650, color: '#065f46', background: '#ecfdf5', padding: '4px 10px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
-                Essential Orchard Nutrition Window · Exact Tank Mixing Rates
-              </span>
-            </div>
-
-            <div className="calendar-products-grid">
-              {activeStage.fertilizers.map((f, idx) => (
-                <div key={idx} className="calendar-prod-card" style={{ borderLeft: '3px solid #047857' }}>
-                  <b style={{ fontSize: '13.5px', color: '#065f46' }}>{f.name}</b>
-                  <div style={{ fontSize: '11.5px', color: 'var(--muted)', margin: '4px 0 8px' }}>
-                    {f.purpose}
-                  </div>
-                  <div style={{ fontSize: '11px', background: '#ecfdf5', padding: '6px 10px', borderRadius: '6px', color: '#047857', fontWeight: 700 }}>
-                    Rate: {f.dosage_per_100l}
-                  </div>
-                </div>
+        {/* Collapsible Spray Calendar Body */}
+        {isOpen && (
+          <div style={{ marginTop: '20px' }}>
+            {/* 8-Stage Timeline Navigation */}
+            <div className="stage-timeline-nav" role="tablist">
+              {stages.map((stg, idx) => (
+                <button
+                  key={stg.id || idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeStageIndex === idx}
+                  className={`timeline-stage-btn ${activeStageIndex === idx ? 'active' : ''}`}
+                  onClick={() => setActiveStageIndex(idx)}
+                >
+                  <div className="timeline-stage-num">Stage 0{stg.stage_number}</div>
+                  <div className="timeline-stage-name">{stg.stage_name.split('(')[0].trim()}</div>
+                  <div className="timeline-stage-timing">{stg.timing}</div>
+                </button>
               ))}
+            </div>
+
+            {/* Active Stage Hero Banner */}
+            <div className="stage-hero-banner">
+              <div className="stage-hero-title" style={{ flex: '1 1 360px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)', letterSpacing: '0.08em', marginBottom: '4px' }}>
+                  STAGE 0{activeStage.stage_number} OF 08 · RECOMMENDED TIMING: {activeStage.timing}
+                </div>
+                <h3>{activeStage.stage_name}</h3>
+                <div className="stage-hero-kashmiri">{activeStage.kashmiri_name}</div>
+                <p className="stage-hero-desc">
+                  <b>Tree Phenology:</b> {activeStage.tree_phenology}
+                </p>
+                <div className="target-pests-wrap">
+                  {activeStage.target_pests?.map((pest, idx) => (
+                    <span key={idx} className="pest-pill">
+                      🎯 {pest}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Chemical Formulations */}
+            <div style={{ marginBottom: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--deep)', margin: 0 }}>
+                  🧴 Recommended Fungicides, Acaricides & Mineral Formulations
+                </h4>
+                <span style={{ fontSize: '11.5px', fontWeight: 650, color: 'var(--muted)', background: '#f8fafc', padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--line)' }}>
+                  Exact Tank Dosages: 100L · 1,000L Power Sprayer · 16L Knapsack
+                </span>
+              </div>
+
+              <div className="calendar-products-grid">
+                {activeStage.products?.map((p, idx) => (
+                  <div key={idx} className="cal-prod-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
+                      <div className="cal-prod-name">{p.product}</div>
+                      {p.common_brands && (
+                        <span style={{ fontSize: '10.5px', background: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: '6px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          {p.common_brands.split(',')[0]}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="cal-prod-brands">{p.purpose}</div>
+
+                    <div className="dosage-badges-row">
+                      <div>
+                        <div className="dosage-col-label">PER 100L</div>
+                        <div className="dosage-col-val">{p.dosage_per_100l}</div>
+                      </div>
+                      <div>
+                        <div className="dosage-col-label">PER 1,000L TANK</div>
+                        <div className="dosage-col-val">{p.dosage_per_1000l || '10x Rate'}</div>
+                      </div>
+                      <div>
+                        <div className="dosage-col-label">16L KNAPSACK</div>
+                        <div className="dosage-col-val">{p.dosage_per_16l || 'Calculated'}</div>
+                      </div>
+                    </div>
+
+                    {p.mixing_instructions && (
+                      <div className="cal-prod-purpose" style={{ background: '#ecfdf5', color: '#065f46', padding: '8px 10px', borderRadius: '8px' }}>
+                        💧 <b>Mixing Tip:</b> {p.mixing_instructions}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Foliar Fertilizers & Micronutrients */}
+            {activeStage.fertilizers && activeStage.fertilizers.length > 0 && (
+              <div style={{ marginBottom: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#047857', margin: 0 }}>
+                    🌱 Stage-Specific Foliar Fertilizers & Micronutrients
+                  </h4>
+                  <span style={{ fontSize: '11.5px', fontWeight: 650, color: '#065f46', background: '#ecfdf5', padding: '4px 10px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
+                    Essential Orchard Nutrition Window · Exact Tank Mixing Rates
+                  </span>
+                </div>
+
+                <div className="calendar-products-grid">
+                  {activeStage.fertilizers.map((f, idx) => (
+                    <div key={idx} className="cal-prod-card" style={{ borderLeft: '3px solid #047857' }}>
+                      <div className="cal-prod-name" style={{ color: '#065f46' }}>{f.name}</div>
+                      <div className="cal-prod-brands">{f.purpose}</div>
+                      <div style={{ fontSize: '11.5px', background: '#ecfdf5', padding: '8px 10px', borderRadius: '8px', color: '#047857', fontWeight: 750, marginTop: 'auto' }}>
+                        Rate: {f.dosage_per_100l}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Cultural Sanitation & Precautions */}
+            <div className="stage-bottom-grid">
+              <div className="cultural-card">
+                <h4>🌿 Cultural Sanitation & Orchard Hygiene</h4>
+                <ul className="cultural-list">
+                  {activeStage.cultural_sanitation?.map((c, idx) => <li key={idx}>{c}</li>)}
+                </ul>
+              </div>
+              <div className="precautions-card">
+                <h4>⚠️ Critical Stage Precautions & Pollinator Directives</h4>
+                <ul className="precautions-list">
+                  {activeStage.precautions?.map((p, idx) => <li key={idx}>{p}</li>)}
+                </ul>
+              </div>
             </div>
           </div>
         )}
-
-        {/* Cultural Sanitation & Precautions */}
-        <div className="stage-bottom-grid">
-          <div className="cultural-card">
-            <h4>🌿 Cultural Sanitation & Orchard Hygiene</h4>
-            <ul className="cultural-list">
-              {activeStage.cultural_sanitation?.map((c, idx) => <li key={idx}>{c}</li>)}
-            </ul>
-          </div>
-          <div className="precautions-card">
-            <h4>⚠️ Critical Stage Precautions & Pollinator Directives</h4>
-            <ul className="precautions-list">
-              {activeStage.precautions?.map((p, idx) => <li key={idx}>{p}</li>)}
-            </ul>
-          </div>
-        </div>
       </div>
     </section>
   );

@@ -22,6 +22,7 @@ export const App: React.FC = () => {
   const [rainWarning, setRainWarning] = useState(false);
 
   // Modals & Drawers State
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isOrderTrackerOpen, setIsOrderTrackerOpen] = useState(false);
   const [trackerQuery, setTrackerQuery] = useState('');
@@ -68,8 +69,10 @@ export const App: React.FC = () => {
       {/* 7-Day Agro-Meteorological Spray Window Forecast */}
       <WeatherForecast />
 
-      {/* 8-Stage SKUAST-K Spray Calendar */}
+      {/* 8-Stage Annual Spray Calendar (Collapsed by default, opens on click) */}
       <SprayCalendar
+        isOpen={isCalendarOpen}
+        onToggle={() => setIsCalendarOpen((prev) => !prev)}
         onOpenTankCalc={() => setIsTankCalcOpen(true)}
         onOpenDealers={() => setIsDealersOpen(true)}
         onOpenExperts={() => setIsExpertsOpen(true)}
@@ -90,6 +93,12 @@ export const App: React.FC = () => {
 
       {/* Bottom App Navigation Dock */}
       <BottomDock
+        onOpenSprayCalendar={() => {
+          setIsCalendarOpen(true);
+          setTimeout(() => {
+            document.getElementById('sprayCalendarSection')?.scrollIntoView({ behavior: 'smooth' });
+          }, 50);
+        }}
         onOpenTankCalc={() => setIsTankCalcOpen(true)}
         onOpenDealers={() => setIsDealersOpen(true)}
         onOpenExperts={() => setIsExpertsOpen(true)}
