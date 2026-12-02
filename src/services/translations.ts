@@ -2,7 +2,7 @@ import { AppLanguage } from '../types';
 
 export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
-    brand_title: 'AppleCare Kashmir',
+    brand_title: 'Apple Care Kashmir',
     nav_diag: '🔬 AI Diagnostic',
     nav_forecast: '🌦️ 7-Day Forecast',
     nav_calendar: '📅 Spray Calendar',
@@ -12,19 +12,20 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     nav_expert: '📞 Talk to Expert',
     nav_admin: '🔐 Admin Portal',
     badge_model: 'Tri-Model Deep AI (VGG-19 + VGG-16 + ResNet-50)',
-    badge_skuast: '🎓 SKUAST-K Kashmir Advisory',
+    badge_skuast: '🎓 Kashmir Orchard Advisory',
     hero_eyebrow: '🌾 Intelligent Orchard Pathology',
     hero_title: 'Spot apple disease early.<br><span>Protect Kashmir’s harvest.</span>',
     hero_copy:
-      'Upload any apple leaf photo for instant AI diagnosis. The Tri-Model Deep Neural Network automatically detects diseases, rejects non-plant images, and outputs official SKUAST-K spray treatments.',
+      'Upload any apple leaf photo for instant AI diagnosis. The Tri-Model Deep Neural Network automatically detects diseases, rejects non-plant images, and outputs calibrated orchard spray treatments.',
     crop_profile_badge: '🌳 Orchard Crop Profile',
     variety_label: 'Apple Variety',
     root_label: 'Rootstock / Root Type',
     stage_label: 'Current Growth Stage',
     weather_eyebrow: '🌦️ Live Orchard Microclimate',
-    weather_title: 'Local Spray Safety & 7-Day Spray Window Forecast',
+    weather_title: '7-Day Forecast',
+    forecast_title: '7-Day Forecast',
     footer_disclaimer:
-      'AppleCare Kashmir AI Diagnostic System · Aligned with SKUAST-Kashmir Apple Spray Schedule 2024–2026. Verify local label registrations and consult your area Horticulture Development Officer (HDO) before field spraying.',
+      'Apple Care Kashmir AI Diagnostic System · Calibrated Apple Spray Schedule 2024–2026. Verify local label registrations and consult your area Horticulture Development Officer (HDO) before field spraying.',
     footer_dev: 'Developed by Munazim Ashraf Bhat',
   },
   ur: {
@@ -38,19 +39,20 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     nav_expert: '📞 ماہر سے مشورہ',
     nav_admin: '🔐 ایڈمن پورٹل',
     badge_model: 'ٹرائی ماڈل AI (VGG-19 + VGG-16 + ResNet-50)',
-    badge_skuast: '🎓 SKUAST-K کشمیر ایڈوائزری',
+    badge_skuast: '🎓 کشمیر باغ ایڈوائزری',
     hero_eyebrow: '🌾 سیب کے باغات کی خودکار نباتی تشخیص',
     hero_title: 'سیب کی بیماریوں کی بروقت تشخیص۔<br><span>کشمیر کے باغات کا تحفظ۔</span>',
     hero_copy:
-      'سیب کے پتے کی تصویر اپلوڈ کر کے فوری AI تشخیص حاصل کریں۔ ہمارا نیورل نیٹ ورک خودکار طور پر بیماری کی شناخت کرتا ہے اور SKUAST-K کے مستند اسپرے شیڈول کی سفارش کرتا ہے۔',
+      'سیب کے پتے کی تصویر اپلوڈ کر کے فوری AI تشخیص حاصل کریں۔ ہمارا نیورل نیٹ ورک خودکار طور پر بیماری کی شناخت کرتا ہے اور مستند اسپرے شیڈول کی سفارش کرتا ہے۔',
     crop_profile_badge: '🌳 باغ کی فیلڈ پروفائل',
     variety_label: 'سیب کی قسم',
     root_label: 'روٹ اسٹاک',
     stage_label: 'باغ کا موجودہ مرحلہ',
     weather_eyebrow: '🌦️ مقامی مائیکرو کلائمیٹ',
-    weather_title: 'اسپرے کا 7 روزہ حفاظتی شیڈول اور موسم',
+    weather_title: '7 روزہ موسمی پیشن گوئی',
+    forecast_title: '7 روزہ موسمی پیشن گوئی',
     footer_disclaimer:
-      'ایپل کیئر کشمیر AI تشخیصی نظام · SKUAST-K سیب اسپرے شیڈول 2024–2026 کے عین مطابق۔ فیلڈ میں اسپرے کرنے سے قبل مقامی ہارٹیکلچر ڈیولپمنٹ آفیسر (HDO) سے مشورہ ضرور کریں۔',
+      'ایپل کیئر کشمیر AI تشخیصی نظام · سیب اسپرے شیڈول 2024–2026 کے مطابق۔ فیلڈ میں اسپرے کرنے سے قبل مقامی ہارٹیکلچر ڈیولپمنٹ آفیسر (HDO) سے مشورہ ضرور کریں۔',
     footer_dev: 'Developed by Munazim Ashraf Bhat',
   },
   ks: {
@@ -64,19 +66,20 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     nav_expert: '📞 ماہر سٟتؠ کتھ',
     nav_admin: '🔐 ایڈمن پورٹل',
     badge_model: 'ٹرائی ماڈل AI (VGG-19 + VGG-16 + ResNet-50)',
-    badge_skuast: '🎓 SKUAST-K کشمیر ایڈوائزری',
+    badge_skuast: '🎓 کشمیر باغ ایڈوائزری',
     hero_eyebrow: '🌾 ژوٗنٛٹ کُلؠن ہٕنٛز سائنسی جانچ',
     hero_title: 'ژوٗنٛٹ بنین ہٕنٛز بیماری کٔرِو جلدی پتہ۔<br><span>کٔشیٖر ہٕنٛز فصل تھاوِو محفوظ۔</span>',
     hero_copy:
-      'ژوٗنٛٹ پَنہٕ چہِ فوٹو اپلوڈ کٔرِتھ حٲصل کٔرِو فوری AI جانچ۔ نیورل نیٹ ورک چھُ خودکار طور بیمٲرؠ زانان تہٕ SKUAST-K ہُنٛد مستند سپرے شیڈول دِوان۔',
+      'ژوٗنٛٹ پَنہٕ چہِ فوٹو اپلوڈ کٔرِتھ حٲصل کٔرِو فوری AI جانچ۔ نیورل نیٹ ورک چھُ خودکار طور بیمٲرؠ زانان تہٕ مستند سپرے شیڈول دِوان۔',
     crop_profile_badge: '🌳 باغٕچ پروفائل',
     variety_label: 'ژوٗنٛٹٕچ قسم',
     root_label: 'روٹ ٹائپ',
     stage_label: 'کُلؠن ہُنٛد مرحلہٕ',
     weather_eyebrow: '🌦️ باغن ہُنٛد موسم',
-    weather_title: 'سپرے باپتھ 7 دۄہن ہُنٛد موسم تہٕ ہدایت',
+    weather_title: '7 دۄہن ہُنٛد موسم',
+    forecast_title: '7 دۄہن ہُنٛد موسم',
     footer_disclaimer:
-      'ایپل کیئر کشمیر AI تشخیصی نظام · SKUAST-K سیب اسپرے شیڈول 2024–2026 کے عین مطابق۔ فیلڈ میں اسپرے کرنے سے قبل مقامی ہارٹیکلچر ڈیولپمنٹ آفیسر (HDO) سے مشورہ ضرور کریں۔',
+      'ایپل کیئر کشمیر AI تشخیصی نظام · سیب اسپرے شیڈول 2024–2026 کے مطابق۔ فیلڈ میں اسپرے کرنے سے قبل مقامی ہارٹیکلچر ڈیولپمنٹ آفیسر (HDO) سے مشورہ ضرور کریں۔',
     footer_dev: 'Developed by Munazim Ashraf Bhat',
   },
 };

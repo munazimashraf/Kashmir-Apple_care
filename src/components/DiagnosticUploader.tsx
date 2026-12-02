@@ -322,9 +322,9 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
     if (lang === 'ur') {
       speechText = `توجہ فرمائیں۔ پتوں پر ${dName} کے اثرات پائے گئے ہیں۔ زرعی ماہرین کے مطابق فوری حفاظتی اسپرے کریں۔ مینکوزیب یا ڈائیفینوکونازول تجویز کردہ مقدار کے مطابق استعمال کریں۔`;
     } else if (lang === 'ks') {
-      speechText = `سلام باجان۔ کلین منز آو ${dName} لبنہ۔ شیرین کٹائی ت فنگیسائڈ دوا کریو وقتس پیٹھ۔ سکواسٹ سفارشاتن پٹھ عمل کریو۔`;
+      speechText = `سلام باجان۔ کلین منز آو ${dName} لبنہ۔ شیرین کٹائی ت فنگیسائڈ دوا کریو وقتس پیٹھ۔`;
     } else {
-      speechText = `Attention orchardist. Leaf analysis indicates ${dName} with high confidence. Apply recommended SKUAST-K fungicides at calibrated dosage per 100 liters of water. Check spray window before application.`;
+      speechText = `Attention orchardist. Leaf analysis indicates ${dName} with high confidence. Apply recommended fungicides at calibrated dosage per 100 liters of water. Check spray window before application.`;
     }
 
     const utterance = new SpeechSynthesisUtterance(speechText);
@@ -587,7 +587,7 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
               <div className="skuast-badge-header">
                 <div>
                   <div className="eyebrow" style={{ color: '#0284c7' }}>
-                    {t('diag_step3_eyebrow', 'Step 03 · SKUAST-Kashmir Advisory')}
+                    {t('diag_step3_eyebrow', 'Step 03 · Orchard Treatment Advisory')}
                   </div>
                   <div className="skuast-header-title">
                     {t('diag_step3_title', 'Recommended Chemical Treatments')}
@@ -623,7 +623,7 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
                   ))
                 ) : (
                   <div style={{ color: 'var(--muted)', fontSize: '13px', padding: '12px 0' }}>
-                    {t('prod_empty', 'Upload an apple leaf photo above to automatically receive SKUAST-K stage-specific fungicide recommendations and dosages.')}
+                    {t('prod_empty', 'Upload an apple leaf photo above to automatically receive stage-specific fungicide recommendations and dosages.')}
                   </div>
                 )}
               </div>
@@ -631,7 +631,7 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
               {/* Cultural Management */}
               <div className="cultural-box">
                 <div className="cultural-title">
-                  🌿 {t('cultural_title', 'SKUAST-K Cultural & Sanitation Measures')}
+                  🌿 {t('cultural_title', 'Cultural & Sanitation Measures')}
                 </div>
                 <ul className="cultural-list">
                   {diagnosis?.cultural_practices && diagnosis.cultural_practices.length > 0 ? (
@@ -734,7 +734,7 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
             <pre style={{ fontSize: '12px', background: 'var(--bg)', padding: '12px', borderRadius: '10px', whiteSpace: 'pre-wrap' }}>
               {diagnosis
                 ? `Diagnosis: ${diagnosis.disease} (${Math.round(diagnosis.confidence * 100)}%)\nVariety: ${variety} | Root: ${rootType}\nModel: ${diagnosis.model || 'VGG-19 + VGG-16 + ResNet-50 Ensemble'}\nRecommended: ${diagnosis.recommendations?.[0]?.product || 'Standard orchard sanitation'}`
-                : 'Upload a leaf photo above to generate a printable SKUAST-K orchard diagnostic report.'}
+                : 'Upload a leaf photo above to generate a printable orchard diagnostic report.'}
             </pre>
           </article>
 

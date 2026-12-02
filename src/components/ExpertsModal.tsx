@@ -10,7 +10,7 @@ interface ExpertsModalProps {
 const FALLBACK_EXPERTS: Expert[] = [
   {
     id: 'exp_1',
-    name: 'SKUAST-K Extension Helpline',
+    name: 'Kashmir Orchard Extension Helpline',
     role: 'Toll-Free Orchard Advisory',
     department: 'Directorate of Extension, Shalimar Campus',
     district: 'Srinagar / Valley-wide',
@@ -134,7 +134,7 @@ export const ExpertsModal: React.FC<ExpertsModalProps> = ({ isOpen, onClose }) =
 
         <div className="eyebrow">📞 Direct Scientist Consultation</div>
         <h3 style={{ fontSize: '20px', fontWeight: 850, color: 'var(--deep)', margin: '4px 0 14px' }}>
-          SKUAST-K & KVK Expert Directory
+          Kashmir Orchard & KVK Expert Directory
         </h3>
         <p style={{ fontSize: '12.5px', color: 'var(--muted)', marginBottom: '16px' }}>
           Connect directly via voice call or WhatsApp with university pathologists, entomologists, and apple specialists across Kashmir districts.
@@ -153,7 +153,7 @@ export const ExpertsModal: React.FC<ExpertsModalProps> = ({ isOpen, onClose }) =
             <option value="Baramulla">Baramulla / Sopore (KVK Pattan)</option>
             <option value="Pulwama">Pulwama (KVK Malangpora)</option>
             <option value="Anantnag">Anantnag (KVK Doeru)</option>
-            <option value="Srinagar">Srinagar (SKUAST-K Shalimar)</option>
+            <option value="Srinagar">Srinagar (Shalimar Extension)</option>
           </select>
         </div>
 

@@ -178,7 +178,7 @@ export const WeatherForecast: React.FC = () => {
         <div className="forecast-top">
           <div className="forecast-top-left">
             <div className="eyebrow">{t('forecast_eyebrow', '🌦️ Agro-Meteorology & Microclimate')}</div>
-            <h2>{t('forecast_title', '7-Day SKUAST-K Spray Window Forecast')}</h2>
+            <h2>{t('forecast_title', '7-Day Forecast')}</h2>
             <p id="forecastSubhead">
               {t('forecast_subhead', 'Daily wash-off risk, wind drift hazards, and optimal spraying hours across Kashmir apple belts.')}
             </p>
@@ -259,7 +259,7 @@ export const WeatherForecast: React.FC = () => {
 
         <div className="forecast-bar-hint">
           <span>↔️ <b>Horizontal Bar View:</b> Swipe across 7 days or use arrows</span>
-          <span className="forecast-bar-hint-sub">Tap any day for SKUAST Mills infection details</span>
+          <span className="forecast-bar-hint-sub">Tap any day for spray window & infection details</span>
         </div>
 
         {/* Forecast Strip Wrap */}
@@ -392,7 +392,7 @@ export const WeatherForecast: React.FC = () => {
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <b style={{ fontSize: '13px', color: 'var(--deep)' }}>SKUAST-K Official Directive:</b>
+              <b style={{ fontSize: '13px', color: 'var(--deep)' }}>Orchard Spray Directive:</b>
               <p style={{ fontSize: '12.5px', color: 'var(--ink)', marginTop: '4px' }}>
                 {selectedDay.skuast_directive}
               </p>

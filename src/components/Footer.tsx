@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
               <b style={{ fontSize: '18px', color: 'var(--deep)' }}>AppleCare Kashmir</b>
             </div>
             <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: '440px', lineHeight: '1.5' }}>
-              AI-powered leaf pathology diagnosis, 7-day spray window forecasting, and SKUAST-K calibrated high-density orchard management system for the growers of Jammu & Kashmir.
+              AI-powered leaf pathology diagnosis, 7-day spray window forecasting, and calibrated high-density orchard management system for the growers of Jammu & Kashmir.
             </p>
           </div>
 
@@ -19,7 +19,7 @@ export const Footer: React.FC = () => {
             <div>
               <div style={{ fontWeight: 800, color: 'var(--deep)', marginBottom: '8px' }}>ORCHARD ADVISORY</div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', color: 'var(--muted)' }}>
-                <li>SKUAST-K Extension, Shalimar</li>
+                <li>Kashmir Horticulture Extension, Shalimar</li>
                 <li>Directorate of Horticulture J&K</li>
                 <li>8-Stage Annual Spray Calendar</li>
                 <li>High-Density M9 / MM106 Protocols</li>
@@ -40,7 +40,7 @@ export const Footer: React.FC = () => {
 
         <div style={{ borderTop: '1px solid var(--line)', paddingTop: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', fontSize: '12px', color: 'var(--muted)' }}>
           <div>
-            © {new Date().getFullYear()} AppleCare Kashmir. All agricultural recommendations adhere to SKUAST-Kashmir plant pathology directives.
+            © {new Date().getFullYear()} Apple Care Kashmir. Precision plant pathology and high-density orchard management.
           </div>
 
           {/* DEVELOPER CREDIT */}

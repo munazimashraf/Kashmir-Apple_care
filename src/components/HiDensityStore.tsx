@@ -192,7 +192,7 @@ export const HiDensityStore: React.FC<HiDensityStoreProps> = ({
         {/* Store Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
           <div>
-            <div className="eyebrow">🍎 SKUAST-K Calibrated Inputs</div>
+            <div className="eyebrow">🍎 Calibrated Orchard Inputs</div>
             <h2 style={{ fontSize: '26px', fontWeight: 850, color: 'var(--deep)', margin: '4px 0 8px' }}>
               High-Density (HDP) Orchard Store
             </h2>

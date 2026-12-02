@@ -76,7 +76,7 @@ export const TankCalculatorModal: React.FC<TankCalculatorModalProps> = ({ isOpen
 
         <div className="eyebrow">⚖️ Precise Chemical Dosage Engine</div>
         <h3 style={{ fontSize: '20px', fontWeight: 850, color: 'var(--deep)', margin: '4px 0 14px' }}>
-          SKUAST-K Tank Dilution Calculator
+          Orchard Tank Dilution Calculator
         </h3>
         <p style={{ fontSize: '12.5px', color: 'var(--muted)', marginBottom: '16px' }}>
           Calibrate precise chemical and foliar fertilizer quantities for knapsack, tractor, or orchard stationary power sprayers.
@@ -140,7 +140,7 @@ export const TankCalculatorModal: React.FC<TankCalculatorModalProps> = ({ isOpen
             {formatAmount(requiredAmount, chem.unit)}
           </div>
           <div style={{ fontSize: '12px', color: '#166534' }}>
-            Standard SKUAST-K Concentration: <b>{chem.ratePer100L} {chem.unit} per 100 Litres</b>
+            Standard Orchard Concentration: <b>{chem.ratePer100L} {chem.unit} per 100 Litres</b>
           </div>
         </div>
 

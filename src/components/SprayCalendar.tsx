@@ -346,7 +346,7 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
         <div className="calendar-header">
           <div>
             <div className="eyebrow">{t('calendar_eyebrow', '📅 Phenological Integrated Pest Management')}</div>
-            <h2>{t('calendar_title', 'Annual SKUAST-K Apple Spray Calendar (2024–2026)')}</h2>
+            <h2>{t('calendar_title', 'Annual Apple Spray Calendar (2024–2026)')}</h2>
             <p>
               {t(
                 'calendar_subhead',
@@ -446,7 +446,7 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
               🧴 Recommended Fungicides, Acaricides & Mineral Formulations
             </h4>
             <span style={{ fontSize: '11.5px', fontWeight: 650, color: 'var(--muted)', background: '#f8fafc', padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--line)' }}>
-              Exact SKUAST-K Dosages: 100L · 1,000L Power Sprayer · 16L Knapsack
+              Exact Tank Dosages: 100L · 1,000L Power Sprayer · 16L Knapsack
             </span>
           </div>
 
@@ -496,7 +496,7 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
           <div style={{ marginBottom: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
               <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#047857', margin: 0 }}>
-                🌱 Stage-Specific SKUAST Foliar Fertilizers & Micronutrients
+                🌱 Stage-Specific Foliar Fertilizers & Micronutrients
               </h4>
               <span style={{ fontSize: '11.5px', fontWeight: 650, color: '#065f46', background: '#ecfdf5', padding: '4px 10px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
                 Essential Orchard Nutrition Window · Exact Tank Mixing Rates

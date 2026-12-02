@@ -138,7 +138,7 @@ export const Hero: React.FC<HeroProps> = ({
                   checked={rainWarning}
                   onChange={(e) => setRainWarning(e.target.checked)}
                 />
-                🌧️ Rain forecast within next 12 hours (postpones systemic sprays per SKUAST directive)
+                🌧️ Rain forecast within next 12 hours (postpones systemic sprays)
               </label>
             </div>
           </div>
@@ -158,7 +158,7 @@ export const Hero: React.FC<HeroProps> = ({
 
           <div className="hero-stat-card" style={{ marginTop: '12px' }}>
             <div className="hero-stat-badge" style={{ background: '#eff6ff', color: '#1e40af', borderColor: '#bfdbfe' }}>
-              SKUAST-K Standard
+              Kashmir Orchard Advisory
             </div>
             <h4 style={{ margin: '6px 0 2px', fontSize: '15px', color: 'var(--deep)' }}>
               Integrated Pest Management 2024–2026
