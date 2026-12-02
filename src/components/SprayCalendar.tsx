@@ -343,14 +343,52 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
 
   const activeStage = stages[activeStageIndex] || stages[0];
 
+  const handleCollapse = () => {
+    if (isOpen) {
+      onToggle();
+      setTimeout(() => {
+        document.getElementById('sprayCalendarSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+    }
+  };
+
   return (
     <section className="calendar-section shell" id="sprayCalendarSection">
-      <div className="calendar-panel" style={{ padding: isOpen ? '30px 32px' : '22px 28px' }}>
+      <div className="calendar-panel" style={{ padding: isOpen ? '30px 32px' : '22px 28px', position: 'relative' }}>
+        {isOpen && (
+          <button
+            type="button"
+            onClick={handleCollapse}
+            title="Close Spray Calendar"
+            aria-label="Close Spray Calendar"
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              width: '36px',
+              height: '36px',
+              borderRadius: '99px',
+              background: '#ecfdf5',
+              border: '1px solid #a7f3d0',
+              color: 'var(--deep)',
+              display: 'grid',
+              placeItems: 'center',
+              fontSize: '15px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(6,78,59,0.08)',
+            }}
+          >
+            ▲
+          </button>
+        )}
+
         {/* Header (Always visible; acts as accordion toggle) */}
         <div
           className="calendar-header"
           style={{
             marginBottom: isOpen ? '24px' : '0',
+            paddingRight: isOpen ? '48px' : undefined,
             alignItems: 'center',
             cursor: isOpen ? 'default' : 'pointer',
           }}
@@ -554,6 +592,18 @@ export const SprayCalendar: React.FC<SprayCalendarProps> = ({
                   {activeStage.precautions?.map((p, idx) => <li key={idx}>{p}</li>)}
                 </ul>
               </div>
+            </div>
+
+            {/* Bottom Upper-Arrow Collapse Bar */}
+            <div style={{ marginTop: '22px', paddingTop: '16px', borderTop: '1px dashed var(--line)', display: 'flex', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={handleCollapse}
+                style={{ padding: '8px 20px', fontSize: '13px', fontWeight: 750, borderRadius: '99px' }}
+              >
+                ▲ Close Spray Calendar
+              </button>
             </div>
           </div>
         )}
