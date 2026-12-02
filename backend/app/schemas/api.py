@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Token(BaseModel):
@@ -70,16 +70,28 @@ class DiagnoseResponse(BaseModel):
     ensemble_breakdown: Optional[dict] = None
 
 
+class SizeVariantSchema(BaseModel):
+    size: str = Field(min_length=1, max_length=100)
+    price: float = Field(ge=0)
+    stock_quantity: Optional[int] = Field(default=None, ge=0)
+
+
 class ProductBase(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     category: str = Field(min_length=1, max_length=100)
     size: str = Field(min_length=1, max_length=100)
     price: float = Field(ge=0)
+    size_variants: list[SizeVariantSchema] = Field(default_factory=list)
     image_url: str = Field(min_length=1)
     description: str = Field(default="")
     stock_quantity: int = Field(default=50, ge=0)
     in_stock: bool = True
     badge: Optional[str] = None
+
+    @field_validator("size_variants", mode="before")
+    @classmethod
+    def coerce_none_variants(cls, v):
+        return v or []
 
 
 class ProductCreate(ProductBase):
@@ -91,6 +103,7 @@ class ProductUpdate(BaseModel):
     category: Optional[str] = None
     size: Optional[str] = None
     price: Optional[float] = None
+    size_variants: Optional[list[SizeVariantSchema]] = None
     image_url: Optional[str] = None
     description: Optional[str] = None
     stock_quantity: Optional[int] = None

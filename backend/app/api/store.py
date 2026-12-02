@@ -460,12 +460,26 @@ async def admin_create_product(
     _: str = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> StoreProduct:
-    """Admin adds a new high-density orchard product with type, size, photo, and price."""
+    """Admin adds a new high-density orchard product with type, size(s), photo, and price(s)."""
+    variants = [
+        {
+            "size": v.size.strip(),
+            "price": round(float(v.price), 2),
+            **({"stock_quantity": v.stock_quantity} if v.stock_quantity is not None else {}),
+        }
+        for v in (payload.size_variants or [])
+    ]
+    primary_size = variants[0]["size"] if variants else payload.size.strip()
+    primary_price = variants[0]["price"] if variants else round(float(payload.price), 2)
+    if not variants:
+        variants = [{"size": primary_size, "price": primary_price}]
+
     product = StoreProduct(
         name=payload.name.strip(),
         category=payload.category.strip(),
-        size=payload.size.strip(),
-        price=round(float(payload.price), 2),
+        size=primary_size,
+        price=primary_price,
+        size_variants=variants,
         image_url=payload.image_url.strip(),
         description=payload.description.strip(),
         stock_quantity=payload.stock_quantity,
@@ -475,7 +489,7 @@ async def admin_create_product(
     db.add(product)
     await db.commit()
     await db.refresh(product)
-    LOGGER.info("Admin created new product '%s' (%s, %s, ₹%.2f)", product.name, product.category, product.size, product.price)
+    LOGGER.info("Admin created new product '%s' (%s, %d sizes, base ₹%.2f)", product.name, product.category, len(variants), product.price)
     return product
 
 
@@ -495,9 +509,22 @@ async def admin_update_product(
         product.name = payload.name.strip()
     if payload.category is not None:
         product.category = payload.category.strip()
-    if payload.size is not None:
+    if payload.size_variants is not None:
+        variants = [
+            {
+                "size": v.size.strip(),
+                "price": round(float(v.price), 2),
+                **({"stock_quantity": v.stock_quantity} if v.stock_quantity is not None else {}),
+            }
+            for v in payload.size_variants
+        ]
+        product.size_variants = variants
+        if variants:
+            product.size = variants[0]["size"]
+            product.price = variants[0]["price"]
+    if payload.size is not None and payload.size_variants is None:
         product.size = payload.size.strip()
-    if payload.price is not None:
+    if payload.price is not None and payload.size_variants is None:
         product.price = round(float(payload.price), 2)
     if payload.image_url is not None:
         product.image_url = payload.image_url.strip()

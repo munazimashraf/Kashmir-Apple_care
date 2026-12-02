@@ -61,16 +61,20 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
         delivery_address: address.trim(),
         payment_method: paymentMethod,
         notes: notes.trim() || undefined,
-        items: cart.map((item) => ({
-          product_id: item.product.id,
-          name: item.product.name,
-          category: item.product.category,
-          size: item.product.size,
-          price: item.product.price,
-          quantity: item.quantity,
-          image_url: item.product.image_url,
-          total: Number((item.product.price * item.quantity).toFixed(2)),
-        })),
+        items: cart.map((item) => {
+          const unitPrice = item.unitPrice ?? item.product.price;
+          const sizeLabel = item.selectedSize ?? item.product.size;
+          return {
+            product_id: item.product.id,
+            name: item.product.name,
+            category: item.product.category,
+            size: sizeLabel,
+            price: unitPrice,
+            quantity: item.quantity,
+            image_url: item.product.image_url,
+            total: Number((unitPrice * item.quantity).toFixed(2)),
+          };
+        }),
       });
 
       clearCart();
@@ -199,66 +203,70 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onOrderPl
               </div>
             ) : (
               <div style={{ marginBottom: '18px' }}>
-                {cart.map((item) => (
-                  <div
-                    key={item.product.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--line)',
-                    }}
-                  >
-                    <img
-                      src={item.product.image_url}
-                      alt={item.product.name}
-                      style={{ width: '50px', height: '50px', objectFit: 'cover', borderRadius: '8px' }}
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 750, color: 'var(--deep)' }}>
-                        {item.product.name}
+                {cart.map((item) => {
+                  const unitPrice = item.unitPrice ?? item.product.price;
+                  const sizeLabel = item.selectedSize ?? item.product.size;
+                  return (
+                    <div
+                      key={`${item.product.id}::${sizeLabel}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '10px 0',
+                        borderBottom: '1px solid var(--line)',
+                      }}
+                    >
+                      <img
+                        src={item.product.image_url}
+                        alt={item.product.name}
+                        style={{ width: '50px', height: '50px', objectFit: 'cover', borderRadius: '8px' }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: '13px', fontWeight: 750, color: 'var(--deep)' }}>
+                          {item.product.name}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                          Size: <b>{sizeLabel}</b> · ₹{unitPrice.toLocaleString('en-IN')} each
+                        </div>
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                        {item.product.size} · ₹{item.product.price} each
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.product.id, item.quantity - 1, sizeLabel)}
+                          style={{ width: '26px', height: '26px', background: 'var(--bg)', borderRadius: '6px', border: '1px solid var(--line)', fontWeight: 800 }}
+                        >
+                          -
+                        </button>
+                        <span style={{ fontSize: '13px', fontWeight: 750, minWidth: '18px', textAlign: 'center' }}>
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.product.id, item.quantity + 1, sizeLabel)}
+                          style={{ width: '26px', height: '26px', background: 'var(--bg)', borderRadius: '6px', border: '1px solid var(--line)', fontWeight: 800 }}
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div style={{ minWidth: '70px', textAlign: 'right' }}>
+                        <b style={{ fontSize: '13px', color: 'var(--deep)' }}>
+                          ₹{(unitPrice * item.quantity).toLocaleString('en-IN')}
+                        </b>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.product.id, sizeLabel)}
+                          style={{ display: 'block', marginLeft: 'auto', fontSize: '10.5px', color: 'var(--danger)', marginTop: '2px', cursor: 'pointer' }}
+                        >
+                          Remove
+                        </button>
                       </div>
                     </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                        style={{ width: '26px', height: '26px', background: 'var(--bg)', borderRadius: '6px', border: '1px solid var(--line)', fontWeight: 800 }}
-                      >
-                        -
-                      </button>
-                      <span style={{ fontSize: '13px', fontWeight: 750, minWidth: '18px', textAlign: 'center' }}>
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                        style={{ width: '26px', height: '26px', background: 'var(--bg)', borderRadius: '6px', border: '1px solid var(--line)', fontWeight: 800 }}
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <div style={{ minWidth: '70px', textAlign: 'right' }}>
-                      <b style={{ fontSize: '13px', color: 'var(--deep)' }}>
-                        ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
-                      </b>
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(item.product.id)}
-                        style={{ display: 'block', marginLeft: 'auto', fontSize: '10.5px', color: 'var(--danger)', marginTop: '2px', cursor: 'pointer' }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

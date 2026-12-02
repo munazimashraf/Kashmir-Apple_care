@@ -75,6 +75,7 @@ class StoreProduct(Base):
     category: Mapped[str] = mapped_column(String(100), index=True)
     size: Mapped[str] = mapped_column(String(100))
     price: Mapped[float] = mapped_column(Float)
+    size_variants: Mapped[Optional[list[dict]]] = mapped_column(JSON, nullable=True)
     image_url: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=50)

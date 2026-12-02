@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useCart } from '../context/CartContext';
 import { fetchStoreProducts } from '../services/api';
-import { StoreProduct } from '../types';
+import { ProductSizeVariant, StoreProduct } from '../types';
 
 interface HiDensityStoreProps {
   refreshKey?: number;
@@ -31,6 +31,7 @@ export const HiDensityStore: React.FC<HiDensityStoreProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState<Record<string, number>>({});
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
 
   const loadProducts = useCallback(async () => {
@@ -54,12 +55,20 @@ export const HiDensityStore: React.FC<HiDensityStoreProps> = ({
     loadProducts();
   }, [loadProducts, refreshKey]);
 
-  const handleAddToCart = (product: StoreProduct) => {
+  const getProductVariants = (p: StoreProduct): ProductSizeVariant[] => {
+    if (p.size_variants && p.size_variants.length > 0) {
+      return p.size_variants;
+    }
+    return [{ size: p.size, price: p.price }];
+  };
+
+  const handleAddToCart = (product: StoreProduct, variant: ProductSizeVariant) => {
     if (!product.in_stock) return;
-    addToCart(product, 1);
-    setAddedNotice(product.id);
+    addToCart(product, 1, variant.size, variant.price);
+    const noticeKey = `${product.id}::${variant.size}`;
+    setAddedNotice(noticeKey);
     setTimeout(() => {
-      setAddedNotice((cur) => (cur === product.id ? null : cur));
+      setAddedNotice((cur) => (cur === noticeKey ? null : cur));
     }, 1200);
   };
 
@@ -173,106 +182,148 @@ export const HiDensityStore: React.FC<HiDensityStoreProps> = ({
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '20px' }}>
-            {products.map((p) => (
-              <div
-                key={p.id}
-                className="store-product-card"
-                style={{
-                  background: 'var(--bg)',
-                  border: '1px solid var(--line)',
-                  borderRadius: '16px',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <div style={{ position: 'relative', width: '100%', height: '180px', overflow: 'hidden', background: '#e2e8f0' }}>
-                  {p.image_url ? (
-                    <img
-                      src={p.image_url}
-                      alt={p.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: '36px' }}>
-                      🍏
-                    </div>
-                  )}
-                  {p.badge && (
+            {products.map((p) => {
+              const variants = getProductVariants(p);
+              const activeIdx = Math.min(selectedVariantIdx[p.id] ?? 0, variants.length - 1);
+              const activeVariant = variants[activeIdx] || { size: p.size, price: p.price };
+              const noticeKey = `${p.id}::${activeVariant.size}`;
+
+              return (
+                <div
+                  key={p.id}
+                  className="store-product-card"
+                  style={{
+                    background: 'var(--bg)',
+                    border: '1px solid var(--line)',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ position: 'relative', width: '100%', height: '180px', overflow: 'hidden', background: '#e2e8f0' }}>
+                    {p.image_url ? (
+                      <img
+                        src={p.image_url}
+                        alt={p.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: '36px' }}>
+                        🍏
+                      </div>
+                    )}
+                    {p.badge && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '10px',
+                          left: '10px',
+                          background: 'rgba(6, 78, 59, 0.92)',
+                          color: '#d9f99d',
+                          fontSize: '10px',
+                          fontWeight: 800,
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        {p.badge}
+                      </span>
+                    )}
                     <span
                       style={{
                         position: 'absolute',
                         top: '10px',
-                        left: '10px',
-                        background: 'rgba(6, 78, 59, 0.92)',
-                        color: '#d9f99d',
+                        right: '10px',
+                        background: p.in_stock ? 'rgba(5, 150, 105, 0.92)' : 'rgba(220, 38, 38, 0.92)',
+                        color: '#fff',
                         fontSize: '10px',
-                        fontWeight: 800,
+                        fontWeight: 750,
                         padding: '3px 8px',
                         borderRadius: '6px',
                       }}
                     >
-                      {p.badge}
+                      {p.in_stock ? 'In Stock' : 'Out of Stock'}
                     </span>
-                  )}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '10px',
-                      right: '10px',
-                      background: p.in_stock ? 'rgba(5, 150, 105, 0.92)' : 'rgba(220, 38, 38, 0.92)',
-                      color: '#fff',
-                      fontSize: '10px',
-                      fontWeight: 750,
-                      padding: '3px 8px',
-                      borderRadius: '6px',
-                    }}
-                  >
-                    {p.in_stock ? 'In Stock' : 'Out of Stock'}
-                  </span>
-                </div>
-
-                <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <div style={{ fontSize: '11px', fontWeight: 750, color: '#047857', textTransform: 'uppercase', marginBottom: '4px' }}>
-                    {p.category}
                   </div>
-                  <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--deep)', margin: '0 0 6px', lineHeight: '1.3' }}>
-                    {p.name}
-                  </h4>
-                  <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, marginBottom: '8px' }}>
-                    📏 {p.size}
-                  </div>
-                  <p style={{ fontSize: '12px', color: 'var(--ink)', opacity: 0.85, margin: '0 0 14px', flex: 1, lineHeight: '1.45' }}>
-                    {p.description}
-                  </p>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
-                    <div>
-                      <div style={{ fontSize: '9.5px', color: 'var(--muted)', fontWeight: 750 }}>ORCHARD PRICE</div>
-                      <b style={{ fontSize: '18px', color: 'var(--deep)' }}>₹{p.price.toLocaleString('en-IN')}</b>
+                  <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                    <div style={{ fontSize: '11px', fontWeight: 750, color: '#047857', textTransform: 'uppercase', marginBottom: '4px' }}>
+                      {p.category}
                     </div>
+                    <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--deep)', margin: '0 0 8px', lineHeight: '1.3' }}>
+                      {p.name}
+                    </h4>
 
-                    <button
-                      type="button"
-                      disabled={!p.in_stock}
-                      className="btn primary"
-                      onClick={() => handleAddToCart(p)}
-                      style={{
-                        padding: '8px 14px',
-                        fontSize: '12px',
-                        fontWeight: 750,
-                        borderRadius: '10px',
-                        background: addedNotice === p.id ? '#059669' : undefined,
-                        opacity: p.in_stock ? 1 : 0.5,
-                      }}
-                    >
-                      {!p.in_stock ? 'Unavailable' : addedNotice === p.id ? '✓ Added' : '＋ Add to Cart'}
-                    </button>
+                    {/* Size Options */}
+                    {variants.length > 1 ? (
+                      <div style={{ marginBottom: '10px' }}>
+                        <div style={{ fontSize: '10.5px', fontWeight: 750, color: 'var(--muted)', marginBottom: '5px', textTransform: 'uppercase' }}>
+                          Select Size:
+                        </div>
+                        <div className="orchard-btn-group">
+                          {variants.map((v, vIdx) => (
+                            <button
+                              key={`${v.size}-${vIdx}`}
+                              type="button"
+                              className={`orchard-btn ${activeIdx === vIdx ? 'active' : ''}`}
+                              style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                              onClick={() =>
+                                setSelectedVariantIdx((prev) => ({
+                                  ...prev,
+                                  [p.id]: vIdx,
+                                }))
+                              }
+                            >
+                              {v.size} · ₹{Number(v.price).toLocaleString('en-IN')}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, marginBottom: '8px' }}>
+                        📏 {activeVariant.size}
+                      </div>
+                    )}
+
+                    {p.description && (
+                      <p style={{ fontSize: '12px', color: 'var(--ink)', opacity: 0.85, margin: '0 0 14px', flex: 1, lineHeight: '1.45' }}>
+                        {p.description}
+                      </p>
+                    )}
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', marginTop: 'auto', borderTop: '1px solid var(--line)' }}>
+                      <div>
+                        <div style={{ fontSize: '9.5px', color: 'var(--muted)', fontWeight: 750 }}>
+                          ORCHARD PRICE ({activeVariant.size})
+                        </div>
+                        <b style={{ fontSize: '18px', color: 'var(--deep)' }}>
+                          ₹{Number(activeVariant.price).toLocaleString('en-IN')}
+                        </b>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={!p.in_stock}
+                        className="btn primary"
+                        onClick={() => handleAddToCart(p, activeVariant)}
+                        style={{
+                          padding: '8px 14px',
+                          fontSize: '12px',
+                          fontWeight: 750,
+                          borderRadius: '10px',
+                          background: addedNotice === noticeKey ? '#059669' : undefined,
+                          opacity: p.in_stock ? 1 : 0.5,
+                        }}
+                      >
+                        {!p.in_stock ? 'Unavailable' : addedNotice === noticeKey ? '✓ Added' : '＋ Add to Cart'}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

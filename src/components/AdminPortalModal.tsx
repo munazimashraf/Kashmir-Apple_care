@@ -6,10 +6,11 @@ import {
   fetchStoreProducts,
   updateOrderStatus,
   createAdminProduct,
+  updateAdminProduct,
   deleteAdminProduct,
   uploadAdminProductPhoto,
 } from '../services/api';
-import { AdminStats, OrderStatus, StoreOrder, StoreProduct } from '../types';
+import { AdminStats, OrderStatus, ProductSizeVariant, StoreOrder, StoreProduct } from '../types';
 
 interface AdminPortalModalProps {
   isOpen: boolean;
@@ -59,11 +60,13 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [loadingData, setLoadingData] = useState(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
 
-  // New Product form state
+  // Product Add / Edit form state
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState('Rootstocks & Trees');
-  const [prodSize, setProdSize] = useState('');
-  const [prodPrice, setProdPrice] = useState('');
+  const [sizeVariants, setSizeVariants] = useState<Array<{ size: string; price: string }>>([
+    { size: '', price: '' },
+  ]);
   const [prodStock, setProdStock] = useState('50');
   const [prodBadge, setProdBadge] = useState('');
   const [prodImage, setProdImage] = useState('');
@@ -166,7 +169,35 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     }
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setProdName('');
+    setProdCategory('Rootstocks & Trees');
+    setSizeVariants([{ size: '', price: '' }]);
+    setProdStock('50');
+    setProdBadge('');
+    setProdImage('');
+    setProdDesc('');
+  };
+
+  const handleStartEditProduct = (p: StoreProduct) => {
+    setEditingProductId(p.id);
+    setProdName(p.name);
+    setProdCategory(p.category);
+    const existingVariants =
+      p.size_variants && p.size_variants.length > 0
+        ? p.size_variants.map((v) => ({ size: v.size, price: String(v.price) }))
+        : [{ size: p.size, price: String(p.price) }];
+    setSizeVariants(existingVariants);
+    setProdStock(String(p.stock_quantity));
+    setProdBadge(p.badge || '');
+    setProdImage(p.image_url || '');
+    setProdDesc(p.description || '');
+    setProductNotice(null);
+    setActiveTab('addProduct');
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
     if (!prodImage.trim()) {
@@ -174,34 +205,48 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       return;
     }
 
+    const cleanedVariants: ProductSizeVariant[] = sizeVariants
+      .map((row) => ({
+        size: row.size.trim(),
+        price: parseFloat(row.price),
+      }))
+      .filter((row) => row.size.length > 0 && !Number.isNaN(row.price) && row.price >= 0);
+
+    if (cleanedVariants.length === 0) {
+      setProductNotice({ type: 'err', text: 'Please enter at least one valid size and price.' });
+      return;
+    }
+
     setSavingProduct(true);
     setProductNotice(null);
 
-    try {
-      await createAdminProduct(token, {
-        name: prodName.trim(),
-        category: prodCategory,
-        size: prodSize.trim(),
-        price: parseFloat(prodPrice),
-        stock_quantity: parseInt(prodStock, 10) || 0,
-        image_url: prodImage.trim(),
-        description: prodDesc.trim(),
-        in_stock: (parseInt(prodStock, 10) || 0) > 0,
-        badge: prodBadge.trim() || null,
-      });
+    const payload = {
+      name: prodName.trim(),
+      category: prodCategory,
+      size: cleanedVariants[0].size,
+      price: cleanedVariants[0].price,
+      size_variants: cleanedVariants,
+      stock_quantity: parseInt(prodStock, 10) || 0,
+      image_url: prodImage.trim(),
+      description: prodDesc.trim(),
+      in_stock: (parseInt(prodStock, 10) || 0) > 0,
+      badge: prodBadge.trim() || null,
+    };
 
-      setProductNotice({ type: 'ok', text: 'Product added to the High-Density Store!' });
-      setProdName('');
-      setProdSize('');
-      setProdPrice('');
-      setProdStock('50');
-      setProdBadge('');
-      setProdImage('');
-      setProdDesc('');
+    try {
+      if (editingProductId) {
+        await updateAdminProduct(token, editingProductId, payload);
+        setProductNotice({ type: 'ok', text: 'Product & size rates updated successfully!' });
+      } else {
+        await createAdminProduct(token, payload);
+        setProductNotice({ type: 'ok', text: 'Product added to the High-Density Store!' });
+      }
+
+      resetProductForm();
       await loadDashboardData();
       onProductsChanged?.();
     } catch (err: any) {
-      setProductNotice({ type: 'err', text: err?.message || 'Failed to add product.' });
+      setProductNotice({ type: 'err', text: err?.message || 'Failed to save product.' });
     } finally {
       setSavingProduct(false);
     }
@@ -436,9 +481,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               <button
                 type="button"
                 className={`orchard-btn ${activeTab === 'addProduct' ? 'active' : ''}`}
-                onClick={() => setActiveTab('addProduct')}
+                onClick={() => {
+                  if (activeTab !== 'addProduct') {
+                    setProductNotice(null);
+                  }
+                  setActiveTab('addProduct');
+                }}
               >
-                ＋ Add New Product
+                {editingProductId ? '✏️ Edit Product' : '＋ Add New Product'}
               </button>
             </div>
 
@@ -572,19 +622,40 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                           <div>
                             <b style={{ fontSize: '13.5px', color: 'var(--deep)' }}>{p.name}</b>
                             <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                              {p.category} · {p.size} · Stock: {p.stock_quantity} · <b>₹{p.price.toLocaleString('en-IN')}</b>
+                              {p.category} · Stock: {p.stock_quantity} ·{' '}
+                              {p.size_variants && p.size_variants.length > 0 ? (
+                                p.size_variants.map((v, idx) => (
+                                  <span key={idx} style={{ marginRight: '8px' }}>
+                                    <b>{v.size}</b>: ₹{Number(v.price).toLocaleString('en-IN')}
+                                  </span>
+                                ))
+                              ) : (
+                                <>
+                                  {p.size} · <b>₹{p.price.toLocaleString('en-IN')}</b>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          className="btn ghost"
-                          onClick={() => handleDeleteProduct(p.id, p.name)}
-                          style={{ color: 'var(--danger)', fontSize: '12px', padding: '6px 10px' }}
-                        >
-                          🗑️ Delete
-                        </button>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            onClick={() => handleStartEditProduct(p)}
+                            style={{ fontSize: '12px', padding: '6px 10px' }}
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn ghost"
+                            onClick={() => handleDeleteProduct(p.id, p.name)}
+                            style={{ color: 'var(--danger)', fontSize: '12px', padding: '6px 10px' }}
+                          >
+                            🗑️ Delete
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -592,9 +663,23 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               </div>
             )}
 
-            {/* Add Product Tab */}
+            {/* Add / Edit Product Tab */}
             {activeTab === 'addProduct' && (
-              <form onSubmit={handleCreateProduct} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form onSubmit={handleSaveProduct} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {editingProductId && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#eff6ff', border: '1px solid #bfdbfe', padding: '8px 12px', borderRadius: '8px', fontSize: '12.5px', color: '#1e40af' }}>
+                    <span>✏️ Editing existing product: <b>{prodName}</b></span>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={resetProductForm}
+                      style={{ fontSize: '11.5px', padding: '4px 10px' }}
+                    >
+                      Cancel Edit
+                    </button>
+                  </div>
+                )}
+
                 {productNotice && (
                   <div
                     style={{
@@ -645,51 +730,91 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: 750, color: 'var(--ink)', display: 'block', marginBottom: '4px' }}>
-                      Size / Specifications *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 12 ft, 25 kg coil, 16L"
-                      value={prodSize}
-                      onChange={(e) => setProdSize(e.target.value)}
-                      className="store-search-input"
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)' }}
-                    />
+                {/* Sizes & Rates Section */}
+                <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '12px', padding: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--deep)', display: 'block' }}>
+                        Sizes / Types & Rates (₹ INR) *
+                      </label>
+                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                        Add one or multiple sizes (e.g. 3&apos; @ ₹1500, 4&apos; @ ₹2000) for this product.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => setSizeVariants((prev) => [...prev, { size: '', price: '' }])}
+                      style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 750 }}
+                    >
+                      ＋ Add Another Size & Rate
+                    </button>
                   </div>
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: 750, color: 'var(--ink)', display: 'block', marginBottom: '4px' }}>
-                      Price (₹ INR) *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      step="0.01"
-                      placeholder="Price in INR"
-                      value={prodPrice}
-                      onChange={(e) => setProdPrice(e.target.value)}
-                      className="store-search-input"
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)' }}
-                    />
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {sizeVariants.map((variant, idx) => (
+                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr auto', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          required
+                          placeholder={`Size ${idx + 1} (e.g. 3', 4', 12 ft)`}
+                          value={variant.size}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSizeVariants((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, size: val } : r))
+                            );
+                          }}
+                          className="store-search-input"
+                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)', background: '#fff' }}
+                        />
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          step="0.01"
+                          placeholder="Price (₹ INR)"
+                          value={variant.price}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSizeVariants((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, price: val } : r))
+                            );
+                          }}
+                          className="store-search-input"
+                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)', background: '#fff' }}
+                        />
+                        {sizeVariants.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn ghost"
+                            onClick={() =>
+                              setSizeVariants((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            title="Remove size option"
+                            style={{ color: 'var(--danger)', padding: '6px 10px', fontSize: '13px' }}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: 750, color: 'var(--ink)', display: 'block', marginBottom: '4px' }}>
-                      Stock Quantity *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="0"
-                      value={prodStock}
-                      onChange={(e) => setProdStock(e.target.value)}
-                      className="store-search-input"
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)' }}
-                    />
-                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 750, color: 'var(--ink)', display: 'block', marginBottom: '4px' }}>
+                    Stock Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={prodStock}
+                    onChange={(e) => setProdStock(e.target.value)}
+                    className="store-search-input"
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--line)' }}
+                  />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -767,7 +892,11 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   className="btn primary"
                   style={{ padding: '12px', fontSize: '13.5px', fontWeight: 800, borderRadius: '10px' }}
                 >
-                  {savingProduct ? 'Saving Product…' : '＋ Add Product to High-Density Store'}
+                  {savingProduct
+                    ? 'Saving Product…'
+                    : editingProductId
+                    ? '💾 Save Product Changes'
+                    : '＋ Add Product to High-Density Store'}
                 </button>
               </form>
             )}

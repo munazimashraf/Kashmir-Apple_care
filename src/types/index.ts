@@ -116,12 +116,19 @@ export interface SprayCalendarStage {
   precautions: string[];
 }
 
+export interface ProductSizeVariant {
+  size: string;
+  price: number;
+  stock_quantity?: number | null;
+}
+
 export interface StoreProduct {
   id: string;
   name: string;
   category: string;
   size: string;
   price: number;
+  size_variants?: ProductSizeVariant[];
   image_url: string;
   description: string;
   stock_quantity: number;
@@ -131,6 +138,8 @@ export interface StoreProduct {
 
 export interface CartItem {
   product: StoreProduct;
+  selectedSize?: string;
+  unitPrice?: number;
   quantity: number;
 }
 

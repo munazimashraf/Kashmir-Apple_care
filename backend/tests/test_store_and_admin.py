@@ -1,6 +1,7 @@
 import asyncio
 import httpx
 import pytest
+from sqlalchemy import text
 from app.main import app
 from app.db.base import Base
 from app.db.session import engine, SessionLocal
@@ -12,6 +13,10 @@ def ensure_db_ready():
     async def _init():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            cols_res = await conn.execute(text("PRAGMA table_info(store_products)"))
+            col_names = {row[1] for row in cols_res.fetchall()}
+            if col_names and "size_variants" not in col_names:
+                await conn.execute(text("ALTER TABLE store_products ADD COLUMN size_variants JSON"))
         async with SessionLocal() as db:
             await seed_default_products(db)
     asyncio.run(_init())
@@ -233,4 +238,58 @@ def test_admin_product_crud():
             # 4. Verify product no longer returned
             get_res = await client.get(f"/api/v1/store/products/{prod_id}")
             assert get_res.status_code == 404
+    asyncio.run(_run())
+
+
+def test_admin_product_multiple_size_variants():
+    async def _run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            login_res = await client.post(
+                "/api/v1/store/admin/login",
+                json={"email": "admin@applecare.kashmir", "password": "AppleCare@Admin2026"},
+            )
+            token = login_res.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+
+            payload = {
+                "name": "Anchor",
+                "category": "Trellis & Support",
+                "size": "3'",
+                "price": 1500.0,
+                "size_variants": [
+                    {"size": "3'", "price": 1500.0},
+                    {"size": "4'", "price": 2000.0},
+                ],
+                "image_url": "https://example.com/anchor.jpg",
+                "description": "High-density orchard anchor",
+                "stock_quantity": 40,
+                "in_stock": True,
+            }
+            create_res = await client.post("/api/v1/store/admin/products", headers=headers, json=payload)
+            assert create_res.status_code == 201
+            created = create_res.json()
+            assert created["size"] == "3'"
+            assert created["price"] == 1500.0
+            assert len(created["size_variants"]) == 2
+            assert created["size_variants"][1]["size"] == "4'"
+            assert created["size_variants"][1]["price"] == 2000.0
+
+            # Verify PUT update preserves / updates size variants
+            put_res = await client.put(
+                f"/api/v1/store/admin/products/{created['id']}",
+                headers=headers,
+                json={
+                    "size_variants": [
+                        {"size": "3'", "price": 1550.0},
+                        {"size": "4'", "price": 2100.0},
+                    ]
+                },
+            )
+            assert put_res.status_code == 200
+            updated = put_res.json()
+            assert updated["price"] == 1550.0
+            assert updated["size_variants"][1]["price"] == 2100.0
+
+            # Clean up
+            await client.delete(f"/api/v1/store/admin/products/{created['id']}", headers=headers)
     asyncio.run(_run())

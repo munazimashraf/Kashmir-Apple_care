@@ -240,6 +240,21 @@ export async function createAdminProduct(
   });
 }
 
+export async function updateAdminProduct(
+  token: string,
+  productId: string,
+  product: Partial<Omit<StoreProduct, 'id'>>
+): Promise<StoreProduct> {
+  return fetchWithFallback<StoreProduct>(`/store/admin/products/${productId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(product),
+  });
+}
+
 export async function deleteAdminProduct(token: string, productId: string): Promise<{ status: string }> {
   return fetchWithFallback<{ status: string }>(`/store/admin/products/${productId}`, {
     method: 'DELETE',
