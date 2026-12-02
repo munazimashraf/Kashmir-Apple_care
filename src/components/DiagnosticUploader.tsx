@@ -547,38 +547,72 @@ export const DiagnosticUploader: React.FC<DiagnosticUploaderProps> = ({
               </div>
 
               {/* Tri-Model Ensemble Breakdown */}
-              {diagnosis && diagnosis.ensemble_breakdown && (
-                <div style={{ marginTop: '16px', background: 'rgba(0,0,0,0.15)', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--lime)', marginBottom: '8px', letterSpacing: '0.05em' }}>
-                    🧬 TRI-MODEL ENSEMBLE CONSENSUS (VGG-19 · VGG-16 · ResNet-50)
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
-                    {Object.entries(diagnosis.ensemble_breakdown).map(([modelKey, info]: [string, any]) => (
-                      <div
-                        key={modelKey}
-                        style={{
-                          background: 'rgba(255,255,255,0.08)',
-                          borderRadius: '8px',
-                          padding: '8px 10px',
-                          fontSize: '11px',
-                          border: '1px solid rgba(255,255,255,0.12)'
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 750, color: '#fff' }}>
-                          <span>{modelKey}</span>
-                          <span style={{ color: 'var(--lime)' }}>{Math.round((info.confidence || 0) * 100)}%</span>
-                        </div>
-                        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '10px', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {info.disease}
-                        </div>
-                        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '9.5px', marginTop: '1px' }}>
-                          Weight: {Math.round((info.weight || 0.33) * 100)}%
-                        </div>
+              {diagnosis && diagnosis.ensemble_breakdown && (() => {
+                const formatDisease = (val: string) =>
+                  val
+                    .replace(/_/g, ' ')
+                    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+                const entries = Object.entries(diagnosis.ensemble_breakdown).sort(
+                  ([, a], [, b]) => (b.weight || 0) - (a.weight || 0)
+                );
+
+                // Compute accumulated model weight per predicted disease
+                const weightByDisease: Record<string, number> = {};
+                entries.forEach(([, info]) => {
+                  const key = info.disease;
+                  weightByDisease[key] = (weightByDisease[key] || 0) + (info.weight || 0);
+                });
+                const rankedByWeight = Object.entries(weightByDisease).sort((a, b) => b[1] - a[1]);
+                const winningDiseaseKey = rankedByWeight[0]?.[0] || diagnosis.disease;
+
+                return (
+                  <div style={{ marginTop: '16px', background: 'rgba(0,0,0,0.15)', borderRadius: '12px', padding: '12px 14px' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--lime)', marginBottom: '8px', letterSpacing: '0.05em' }}>
+                      🧬 TRI-MODEL ENSEMBLE CONSENSUS (HIGHEST WEIGHT WINS)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
+                      {entries.map(([modelKey, info]: [string, any]) => {
+                        const isWinner = info.disease === winningDiseaseKey;
+                        return (
+                          <div
+                            key={modelKey}
+                            style={{
+                              background: isWinner ? 'rgba(217, 249, 157, 0.14)' : 'rgba(255,255,255,0.08)',
+                              borderRadius: '8px',
+                              padding: '8px 10px',
+                              fontSize: '11px',
+                              border: isWinner ? '1px solid rgba(217, 249, 157, 0.55)' : '1px solid rgba(255,255,255,0.12)'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 750, color: '#fff' }}>
+                              <span>{modelKey}</span>
+                              <span style={{ color: 'var(--lime)' }}>{Math.round((info.confidence || 0) * 100)}%</span>
+                            </div>
+                            <div style={{ color: isWinner ? '#ecfccb' : 'rgba(255,255,255,0.75)', fontSize: '10.5px', fontWeight: isWinner ? 700 : 500, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {formatDisease(info.disease)}
+                            </div>
+                            <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '9.5px', marginTop: '2px', display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Weight: {Math.round((info.weight || 0.33) * 100)}%</span>
+                              {isWinner && <span style={{ color: 'var(--lime)', fontWeight: 750 }}>✓ Top</span>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {rankedByWeight.length > 0 && (
+                      <div style={{ marginTop: '8px', fontSize: '10.5px', color: 'rgba(255,255,255,0.85)', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                        <span><b>Weight Consensus:</b></span>
+                        {rankedByWeight.map(([dKey, wt]) => (
+                          <span key={dKey} style={{ color: dKey === winningDiseaseKey ? 'var(--lime)' : 'rgba(255,255,255,0.7)', fontWeight: dKey === winningDiseaseKey ? 750 : 500 }}>
+                            {formatDisease(dKey)} ({Math.round(wt * 100)}%)
+                          </span>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </article>
           )}
 

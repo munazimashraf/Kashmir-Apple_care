@@ -174,6 +174,7 @@ class LeafInference:
         # Step 3: Run sequential Tri-Model Ensemble inference
         if self.is_ensemble:
             blended = np.zeros(len(self.classes), dtype=np.float32)
+            vote_weights = np.zeros(len(self.classes), dtype=np.float32)
             total_w = 0.0
             breakdown: Dict[str, Any] = {}
 
@@ -184,6 +185,7 @@ class LeafInference:
                 total_w += w
 
                 top_m_idx = int(np.argmax(p_m))
+                vote_weights[top_m_idx] += w
                 breakdown[m["name"]] = {
                     "disease": self.classes[top_m_idx],
                     "confidence": round(float(p_m[top_m_idx]), 4),
@@ -191,32 +193,58 @@ class LeafInference:
                 }
 
             probabilities = blended / (total_w if total_w > 0 else 1.0)
+            # Always select the disease backed by the highest accumulated model weight (tie-break via soft-vote prob)
+            ranked = sorted(
+                range(len(self.classes)),
+                key=lambda c: (round(float(vote_weights[c]), 6), float(probabilities[c])),
+                reverse=True,
+            )
+            index = int(ranked[0])
+            ranked_top = ranked[:3]
+            winning_weight_pct = round(float(vote_weights[index] / (total_w if total_w > 0 else 1.0)) * 100)
+            # Confidence reflects supporting model(s) blended probability (or ensemble probability for winning class)
+            support_probs = [
+                float(breakdown[m_name]["confidence"])
+                for m_name in breakdown
+                if breakdown[m_name]["disease"] == self.classes[index]
+            ]
+            support_weights = [
+                float(breakdown[m_name]["weight"])
+                for m_name in breakdown
+                if breakdown[m_name]["disease"] == self.classes[index]
+            ]
+            confidence = (
+                sum(p * wt for p, wt in zip(support_probs, support_weights)) / sum(support_weights)
+                if support_weights
+                else float(probabilities[index])
+            )
+
             model_title = "Tri-Model Deep Ensemble (VGG-19 + VGG-16 + ResNet-50)"
             method_desc = "tri-model-deep-ensemble"
             area_desc = (
-                f"Tri-Model Soft-Voting Ensemble (VGG-19 + VGG-16 + ResNet-50) "
-                f"classified with {round(float(np.max(probabilities)) * 100, 1)}% confidence."
+                f"Tri-Model Weighted Consensus (VGG-19 + VGG-16 + ResNet-50): "
+                f"{winning_weight_pct}% ensemble weight selected {self.classes[index]} "
+                f"({round(confidence * 100, 1)}% confidence)."
             )
         else:
             probabilities = self._run_model_file(self.path, tensor_full, tensor_crop)
+            ranked_top = list(np.argsort(probabilities)[::-1][:3])
+            index = int(ranked_top[0])
+            confidence = float(probabilities[index])
             model_title = "VGG-19 Deep Neural Network"
             method_desc = "deep-feature-inference"
-            top_single = int(np.argmax(probabilities))
             breakdown = {
                 "VGG-19": {
-                    "disease": self.classes[top_single],
-                    "confidence": round(float(probabilities[top_single]), 4),
+                    "disease": self.classes[index],
+                    "confidence": round(float(probabilities[index]), 4),
                     "weight": 1.0,
                 }
             }
             area_desc = (
                 f"Classified by VGG-19 Deep Neural Network with "
-                f"{round(float(probabilities[top_single]) * 100, 1)}% confidence."
+                f"{round(float(probabilities[index]) * 100, 1)}% confidence."
             )
 
-        index = int(np.argmax(probabilities))
-        confidence = float(probabilities[index])
-        ranked = np.argsort(probabilities)[::-1][:3]
         uncertain = confidence < self.MIN_CONFIDENCE
 
         return {
@@ -232,7 +260,7 @@ class LeafInference:
                     "disease": self.classes[int(item)],
                     "confidence": round(float(probabilities[int(item)]), 4),
                 }
-                for item in ranked
+                for item in ranked_top
             ],
             "heatmap": {
                 "method": method_desc,
